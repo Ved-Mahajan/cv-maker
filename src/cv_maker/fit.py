@@ -92,23 +92,24 @@ def trim_cv(wb: Workbench, content: CvContent, max_steps: int = 80) -> tuple[CvC
     while not rep.ok and steps < max_steps:
         steps += 1
         changed = False
+        hidden = set(c.hidden_sections or [])
         side_over = rep.sidebar_free_pt is not None and rep.sidebar_free_pt < 0
         main_over = rep.pages > 1 or rep.main_free_pt < 0
 
         if side_over:
-            if c.conferences:
+            if c.conferences and "conferences" not in hidden:
                 removed.append("Sidebar: removed a conference entry")
                 c.conferences.pop()
                 changed = True
-            elif c.certifications:
+            elif c.certifications and "certifications" not in hidden:
                 removed.append("Sidebar: removed a certification")
                 c.certifications.pop()
                 changed = True
-            elif len(c.interests) > 0:
+            elif len(c.interests) > 0 and "interests" not in hidden:
                 removed.append("Sidebar: removed interests")
                 c.interests = []
                 changed = True
-            else:
+            elif "skills" not in hidden and c.skills:
                 longest = max(c.skills, key=lambda s: len(s.items), default=None)
                 if longest is not None and len(longest.items) > 3:
                     removed.append(f"Sidebar: removed skill '{longest.items[-1]}'")
@@ -118,17 +119,25 @@ def trim_cv(wb: Workbench, content: CvContent, max_steps: int = 80) -> tuple[CvC
                     removed.append(f"Sidebar: removed skill category '{c.skills[-1].category}'")
                     c.skills.pop()
                     changed = True
-                else:
+                elif "summary" not in hidden:
                     shorter = _drop_last_sentence(c.summary)
                     if shorter is not None:
                         removed.append("Sidebar: shortened the profile summary")
                         c.summary = shorter
                         changed = True
+            elif "summary" not in hidden:
+                shorter = _drop_last_sentence(c.summary)
+                if shorter is not None:
+                    removed.append("Sidebar: shortened the profile summary")
+                    c.summary = shorter
+                    changed = True
 
         if main_over and not changed:
             # 1) drop the least important bullet from entries that keep at least one bullet
             cands = []
             for sec in ("experience", "projects", "education", "volunteering"):
+                if sec in hidden:
+                    continue
                 for idx, t in enumerate(getattr(c, sec)):
                     if len(t.bullets) > 1:
                         cands.append(((-prio.get(t.id, 2), section_rank[sec], -idx), sec, t))
@@ -141,6 +150,8 @@ def trim_cv(wb: Workbench, content: CvContent, max_steps: int = 80) -> tuple[CvC
                 # 2) drop whole optional items, least important sections first
                 for sec, keep in (("publications", 0), ("volunteering", 0), ("awards", 0), ("projects", 0),
                                   ("education", 1), ("experience", 1)):
+                    if sec in hidden:
+                        continue
                     lst = getattr(c, sec)
                     if len(lst) > keep:
                         item = lst.pop()
@@ -150,6 +161,8 @@ def trim_cv(wb: Workbench, content: CvContent, max_steps: int = 80) -> tuple[CvC
                 if not changed:
                     # 3) remaining entries lose their last bullets (most recent job keeps one)
                     for sec in ("volunteering", "projects", "education", "experience"):
+                        if sec in hidden:
+                            continue
                         for idx, t in reversed(list(enumerate(getattr(c, sec)))):
                             if t.bullets and not (sec == "experience" and idx == 0 and len(t.bullets) == 1):
                                 removed.append(f"Removed bullet from '{names.get(t.id, sec)}'")

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Layouts
 import ".."
 
 Column {
@@ -7,8 +8,26 @@ Column {
     property string label: ""
     property var tags: [] // array of strings
     property string placeholder: "Type & press Enter…"
+    property bool aiEnabled: true
 
     signal tagsEdited(var newTags)
+
+    function applyAiTags(raw) {
+        var parts = String(raw || "").split(/[,;\n]+/)
+        var cleanList = []
+        var seen = {}
+        for (var i = 0; i < parts.length; ++i) {
+            var item = parts[i].trim()
+            if (!item) continue
+            var low = item.toLowerCase()
+            if (!seen[low]) {
+                seen[low] = true
+                cleanList.push(item)
+            }
+        }
+        root.tags = cleanList
+        root.tagsEdited(cleanList)
+    }
 
     spacing: 4
 
@@ -31,12 +50,25 @@ Column {
         root.tagsEdited(copy)
     }
 
-    Text {
-        visible: root.label !== ""
-        text: root.label
-        font.pixelSize: 12
-        font.weight: Font.Medium
-        color: Theme.textSecondary
+    RowLayout {
+        visible: root.label !== "" || root.aiEnabled
+        width: parent.width
+        spacing: 6
+        Text {
+            visible: root.label !== ""
+            text: root.label
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            color: Theme.textSecondary
+        }
+        Item { Layout.fillWidth: true }
+        AiFieldButton {
+            visible: root.aiEnabled
+            fieldLabel: root.label || "Tags"
+            currentText: (root.tags || []).join(", ")
+            multiline: false
+            onApplied: function(t) { root.applyAiTags(t) }
+        }
     }
 
     Rectangle {

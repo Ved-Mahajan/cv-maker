@@ -64,3 +64,34 @@ def test_fidelity_against_reference_cv(renderer):
     ref = typst.compile(str(REF_DIR / "CV.typ"), format="png", ppi=60, ignore_system_fonts=True)
     # The only intended difference is the address format ("64289 Darmstadt" without the extra comma).
     assert _pixels_equal(new, ref) < 60 * 15
+
+
+def test_hidden_sections_summary_title_and_contact_lines(sample, renderer):
+    from cv_maker import markdown_export
+    from cv_maker.models import Publication
+
+    p = sample.model_copy(deep=True)
+    p.publications = [Publication(id="pub1", title="Fast Systems", venue="SysConf", date="2024-05")]
+    c = render.default_cv_content(p, "en")
+    c.summary_title = "About Me"
+    c.contact_lines = ["custom@example.com", "+49 30 123456"]
+
+    d_full = render.build_cv_data(p, c, "en", None)
+    assert d_full["labels"]["profile"] == "About Me"
+    assert [seg[0]["t"] for seg in d_full["contact"]] == ["custom@example.com", "+49 30 123456"]
+    assert any(sec["kind"] == "pubs" for sec in d_full["main"])
+
+    # Turn off publications, summary (About Me), and contact non-destructively
+    c.hidden_sections = ["publications", "summary", "contact"]
+    d_hidden = render.build_cv_data(p, c, "en", None)
+    assert not any(sec["kind"] == "pubs" for sec in d_hidden["main"])
+    assert d_hidden["summary"] == []
+    assert d_hidden["contact"] == []
+    md = markdown_export.cv_to_markdown(p, c, "en")
+    assert "## About Me" not in md
+    assert "Fast Systems" not in md
+
+    # Underlying content stays intact when re-enabled
+    assert len(c.publications) == 1
+    assert c.summary != ""
+    assert renderer.measure("cv", d_hidden).ok

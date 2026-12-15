@@ -312,12 +312,16 @@ class TLanguage(_Base):
 
 
 class CvContent(_Base):
+    name_override: str = ""
     headline: str = ""
+    summary_title: str = ""
     summary: str = ""
+    contact_lines: list[str] | None = None
     experience: list[TEntry] = []
     projects_title: str = ""
     projects: list[TEntry] = []
     education: list[TEntry] = []
+    publications_title: str = ""
     volunteering: list[TEntry] = []
     skills: list[TSkill] = []
     languages: list[TLanguage] = []
@@ -326,6 +330,7 @@ class CvContent(_Base):
     publications: list[TItem] = []
     awards: list[TItem] = []
     interests: list[str] = []
+    hidden_sections: list[str] = []
 
 
 class LetterSection(_Base):

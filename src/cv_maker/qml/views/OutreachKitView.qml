@@ -88,6 +88,7 @@ ScrollView {
                 model: root.out.formAnswers || []
                 delegate: Rectangle {
                     required property var modelData
+                    required property int index
                     Layout.fillWidth: true
                     implicitHeight: ansCol.implicitHeight + 16
                     radius: Theme.rMd
@@ -117,12 +118,17 @@ ScrollView {
                                 onClicked: backend.copyToClipboard(modelData.answer)
                             }
                         }
-                        Text {
+                        StudioTextArea {
                             Layout.fillWidth: true
-                            text: modelData.answer
-                            font.pixelSize: 12
-                            color: Theme.textSecondary
-                            wrapMode: Text.Wrap
+                            label: "Answer"
+                            aiContext: modelData.question
+                            text: modelData.answer || ""
+                            minHeight: 56
+                            onEdited: function(t) {
+                                var arr = (root.out.formAnswers || []).slice()
+                                arr[index] = Object.assign({}, arr[index], {answer: t})
+                                backend.updateOutreachFromQml({formAnswers: arr})
+                            }
                         }
                     }
                 }
@@ -137,13 +143,11 @@ ScrollView {
 
             RowLayout {
                 Layout.fillWidth: true
-                Text {
+                StudioTextField {
                     Layout.fillWidth: true
-                    text: "Subject: " + (root.out.drafts ? root.out.drafts.email_subject || "" : "")
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                    color: Theme.textPrimary
-                    wrapMode: Text.Wrap
+                    label: "Subject"
+                    text: root.out.drafts ? (root.out.drafts.email_subject || "") : ""
+                    onEdited: function(t) { backend.updateOutreachFromQml({drafts: {email_subject: t}}) }
                 }
                 StudioButton {
                     compact: true
@@ -153,12 +157,12 @@ ScrollView {
                 }
             }
 
-            Text {
+            StudioTextArea {
                 Layout.fillWidth: true
-                text: root.out.drafts ? root.out.drafts.email_body || "" : ""
-                font.pixelSize: 12
-                color: Theme.textPrimary
-                wrapMode: Text.Wrap
+                label: "Email Body"
+                text: root.out.drafts ? (root.out.drafts.email_body || "") : ""
+                minHeight: 110
+                onEdited: function(t) { backend.updateOutreachFromQml({drafts: {email_body: t}}) }
             }
         }
 
@@ -189,6 +193,7 @@ ScrollView {
                 model: (root.out.drafts && root.out.drafts.linkedin_notes) ? root.out.drafts.linkedin_notes : []
                 delegate: Rectangle {
                     required property var modelData
+                    required property int index
                     Layout.fillWidth: true
                     implicitHeight: lnCol.implicitHeight + 14
                     radius: Theme.rMd
@@ -204,7 +209,7 @@ ScrollView {
                             Layout.fillWidth: true
                             Text {
                                 Layout.fillWidth: true
-                                text: modelData.persona + " (" + modelData.chars + "/300)"
+                                text: modelData.persona + " (" + (modelData.note || "").length + "/300)"
                                 font.pixelSize: 12
                                 font.weight: Font.DemiBold
                                 color: Theme.textPrimary
@@ -216,12 +221,17 @@ ScrollView {
                                 onClicked: backend.copyToClipboard(modelData.note)
                             }
                         }
-                        Text {
+                        StudioTextArea {
                             Layout.fillWidth: true
-                            text: modelData.note
-                            font.pixelSize: 12
-                            color: Theme.textSecondary
-                            wrapMode: Text.Wrap
+                            label: "Note"
+                            aiContext: "LinkedIn note for " + modelData.persona
+                            text: modelData.note || ""
+                            minHeight: 54
+                            onEdited: function(t) {
+                                var arr = (root.out.drafts.linkedin_notes || []).slice()
+                                arr[index] = Object.assign({}, arr[index], {note: t, chars: String(t.length)})
+                                backend.updateOutreachFromQml({drafts: {linkedin_notes: arr}})
+                            }
                         }
                     }
                 }
@@ -235,12 +245,12 @@ ScrollView {
             expanded: false
             visible: !!(root.out.drafts && (root.out.drafts.gambit_pitch || root.out.drafts.proposal_markdown))
 
-            Text {
+            StudioTextArea {
                 Layout.fillWidth: true
+                label: "Pitch / Proposal"
                 text: root.out.drafts ? (root.out.drafts.gambit_pitch || root.out.drafts.proposal_markdown || "") : ""
-                font.pixelSize: 12
-                color: Theme.textPrimary
-                wrapMode: Text.Wrap
+                minHeight: 90
+                onEdited: function(t) { backend.updateOutreachFromQml({drafts: {gambit_pitch: t}}) }
             }
             StudioButton {
                 compact: true

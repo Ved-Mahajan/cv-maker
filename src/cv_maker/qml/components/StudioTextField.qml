@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Layouts
 import ".."
 
 Column {
@@ -10,13 +11,21 @@ Column {
     property string flag: "" // "" | "uncertain" | "missing"
     property bool password: false
     property bool readOnly: false
+    property bool aiEnabled: !password && !readOnly
+    property string aiContext: ""
 
     signal edited(string newText)
 
+    function applyExternalEdit(newText) {
+        tf.text = newText
+        root.edited(newText)
+    }
+
     spacing: 4
 
-    Row {
-        visible: root.label !== "" || root.flag !== ""
+    RowLayout {
+        visible: root.label !== "" || root.flag !== "" || root.aiEnabled
+        width: parent.width
         spacing: 6
         Text {
             visible: root.label !== ""
@@ -38,6 +47,14 @@ Column {
             font.pixelSize: 11
             font.weight: Font.DemiBold
             color: Theme.danger
+        }
+        Item { Layout.fillWidth: true }
+        AiFieldButton {
+            visible: root.aiEnabled && root.label !== ""
+            fieldLabel: root.aiContext || root.label
+            currentText: tf.text
+            multiline: false
+            onApplied: function(t) { root.applyExternalEdit(t) }
         }
     }
 
@@ -62,9 +79,12 @@ Column {
 
         TextField {
             id: tf
-            anchors.fill: parent
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: inlineAi.visible ? inlineAi.left : parent.right
             anchors.leftMargin: 10
-            anchors.rightMargin: 10
+            anchors.rightMargin: inlineAi.visible ? 4 : 10
             text: root.text
             placeholderText: root.placeholder
             placeholderTextColor: Theme.textMuted
@@ -75,9 +95,21 @@ Column {
             verticalAlignment: TextInput.AlignVCenter
             background: Item {}
             onTextEdited: {
-                root.text = text
                 root.edited(text)
             }
+        }
+
+        AiFieldButton {
+            id: inlineAi
+            visible: root.aiEnabled && root.label === ""
+            compactIconOnly: true
+            anchors.right: parent.right
+            anchors.rightMargin: 6
+            anchors.verticalCenter: parent.verticalCenter
+            fieldLabel: root.aiContext || root.placeholder || "Text field"
+            currentText: tf.text
+            multiline: false
+            onApplied: function(t) { root.applyExternalEdit(t) }
         }
     }
 }

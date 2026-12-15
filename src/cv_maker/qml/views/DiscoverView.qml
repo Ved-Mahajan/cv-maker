@@ -48,6 +48,7 @@ RowLayout {
                 StudioTextField {
                     id: discoverComp
                     Layout.fillWidth: true
+                    aiEnabled: false
                     placeholder: "Company name to auto-discover…"
                 }
                 StudioButton {
@@ -109,6 +110,7 @@ RowLayout {
                 StudioTextArea {
                     id: liAlertBox
                     Layout.fillWidth: true
+                    aiEnabled: false
                     placeholder: "Paste LinkedIn job alert email text…"
                     minHeight: 70
                 }

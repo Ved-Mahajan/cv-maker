@@ -20,7 +20,7 @@ ModalSheet {
 
     RowLayout {
         Layout.fillWidth: true; spacing: 8
-        StudioTextField { id: dirField; Layout.fillWidth: true; label: "Destination folder"; text: root.folder; placeholder: "~/Documents"; onEdited: function(t) { root.folder = t } }
+        StudioTextField { id: dirField; Layout.fillWidth: true; aiEnabled: false; label: "Destination folder"; text: root.folder; placeholder: "~/Documents"; onEdited: function(t) { root.folder = t } }
         StudioButton { compact: true; text: "Choose…"; onClicked: root.folder = backend.chooseExportFolder(root.folder) }
     }
 

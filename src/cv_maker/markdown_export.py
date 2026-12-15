@@ -9,6 +9,7 @@ from .render import build_cv_data
 
 def cv_to_markdown(profile: Profile, cv: CvContent, lang: str = "en") -> str:
     data = build_cv_data(profile, cv, lang, photo=None)
+    hidden = set(cv.hidden_sections or [])
     lines: list[str] = [f"# {data['name']}"]
     if data["headline"]:
         lines.append(f"**{data['headline']}**")
@@ -17,7 +18,7 @@ def cv_to_markdown(profile: Profile, cv: CvContent, lang: str = "en") -> str:
         lines.append(" · ".join(contact_strs))
     lines.append("")
 
-    if cv.summary.strip():
+    if cv.summary.strip() and "summary" not in hidden:
         lines.append(f"## {data['labels']['profile']}")
         lines.append(plain(cv.summary))
         lines.append("")
@@ -43,7 +44,7 @@ def cv_to_markdown(profile: Profile, cv: CvContent, lang: str = "en") -> str:
                 lines.append(f"- **{a['title']}** {txt}".strip())
             lines.append("")
 
-    if cv.skills:
+    if cv.skills and "skills" not in hidden:
         lines.append(f"## {data['labels']['skills']}")
         for s in cv.skills:
             lines.append(f"- **{s.category}:** {', '.join(s.items)}")
@@ -57,12 +58,12 @@ def cv_to_markdown(profile: Profile, cv: CvContent, lang: str = "en") -> str:
             lines.append("- " + " — ".join(parts))
         lines.append("")
 
-    if cv.languages:
+    if cv.languages and "languages" not in hidden:
         lines.append(f"## {data['labels']['languages']}")
         lines.append(", ".join(f"{l.name} ({l.level})" for l in cv.languages))
         lines.append("")
 
-    if cv.interests:
+    if cv.interests and "interests" not in hidden:
         lines.append(f"## {data['labels']['interests']}")
         lines.append(", ".join(cv.interests))
         lines.append("")

@@ -5,6 +5,9 @@ build/
 dist/
 AppDir/
 *.AppImage
+*.deb
+*.rpm
+CV_Maker-*.zip
 packaging/.tools/
 *.egg-info/
 .pytest_cache/

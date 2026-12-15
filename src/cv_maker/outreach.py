@@ -136,6 +136,46 @@ Return JSON: {{"rewritten": "..."}}"""
     return str(raw.get("rewritten") or current_text).strip()
 
 
+def rewrite_field(
+    client: LLMClient,
+    profile: Profile,
+    ad_text: str,
+    field_label: str,
+    current_text: str,
+    instruction: str,
+    lang: str = "en",
+    multiline: bool = True,
+) -> str:
+    """Rewrite or draft ONLY the target field according to user instruction without inventing facts."""
+    pjson = profile_for_prompt(profile)
+    shape_rule = (
+        "Keep it as a single concise line with no line breaks."
+        if not multiline
+        else "Return only the updated text for this single field (no headings or surrounding commentary)."
+    )
+    system = (
+        "You edit or draft ONLY a single specific field of a CV, cover letter, profile, or outreach draft "
+        "according to the user's instruction. Never invent facts, employers, degrees, or numbers not present "
+        f"in the profile or current text. {shape_rule} Reply with JSON only."
+    )
+    jd_block = f"\nActive job advert excerpt:\n{ad_text[:3000]}" if (ad_text or "").strip() else ""
+    user = f"""Language: {'German' if lang == 'de' else 'English'}
+Target field: {field_label or 'Text field'}
+User instruction: {instruction.strip() or 'Improve clarity, impact, and relevance.'}
+Current field text:
+{current_text}
+
+Verified profile context:
+{json.dumps(pjson, ensure_ascii=False)[:5500]}{jd_block}
+
+Return JSON: {{"rewritten": "..."}}"""
+    raw = client.chat_json(system, user)
+    out = str(raw.get("rewritten") if raw.get("rewritten") is not None else current_text).strip()
+    if not multiline:
+        out = " ".join(out.splitlines()).strip()
+    return out
+
+
 def hiring_manager_audit(
     client: LLMClient,
     cv: CvContent,

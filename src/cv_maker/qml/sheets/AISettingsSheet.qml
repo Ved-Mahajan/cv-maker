@@ -60,7 +60,7 @@ ModalSheet {
             }
             StudioButton { compact: true; text: "Refresh"; iconName: "refresh"; onClicked: backend.refreshOllama(root.baseUrl) }
         }
-        StudioTextField { Layout.fillWidth: true; label: "Ollama URL"; text: root.baseUrl; placeholder: "http://localhost:11434"; onEdited: function(t) { root.baseUrl = t } }
+        StudioTextField { Layout.fillWidth: true; aiEnabled: false; label: "Ollama URL"; text: root.baseUrl; placeholder: "http://localhost:11434"; onEdited: function(t) { root.baseUrl = t } }
     }
 
     ColumnLayout {
@@ -103,6 +103,7 @@ ModalSheet {
         }
         StudioTextField {
             Layout.fillWidth: true
+            aiEnabled: false
             label: "Antigravity CLI Path (optional)"
             text: root.baseUrl
             placeholder: "Auto-detected (~/.local/bin/agy)"
@@ -123,7 +124,7 @@ ModalSheet {
             }
         }
         StudioTextField { Layout.fillWidth: true; label: "API Key"; password: true; text: root.apiKey; onEdited: function(t) { root.apiKey = t } }
-        StudioTextField { visible: root.provider === "custom"; Layout.fillWidth: true; label: "Base URL"; text: root.baseUrl; placeholder: "https://my-server/v1"; onEdited: function(t) { root.baseUrl = t } }
+        StudioTextField { visible: root.provider === "custom"; aiEnabled: false; Layout.fillWidth: true; label: "Base URL"; text: root.baseUrl; placeholder: "https://my-server/v1"; onEdited: function(t) { root.baseUrl = t } }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             ComboBox {

@@ -64,7 +64,7 @@ ModalSheet {
                 text: root.apiKey; onEdited: function(t) { root.apiKey = t }
             }
             StudioTextField {
-                Layout.fillWidth: true; label: "Model"
+                Layout.fillWidth: true; label: "Model"; aiEnabled: false
                 placeholder: root.aiMode === "local" ? "e.g. qwen3:8b" : (root.aiMode === "antigravity" ? "e.g. gemini-4-carbon-high" : "e.g. gpt-5 / gemini-2.5-flash")
                 text: root.selectedModel; onEdited: function(t) { root.selectedModel = t }
             }

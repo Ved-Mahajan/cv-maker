@@ -231,3 +231,47 @@ def test_antigravity_settings_and_qml_sheets(app, sample, monkeypatch):
     assert b.activeSheet == "ai_settings"
     assert not warnings, warnings
     b.cleanup()
+
+
+def test_cv_all_sections_toggle_and_scoped_field_ai(app, sample, monkeypatch):
+    from cv_maker import outreach
+    from cv_maker.ui import workers
+
+    def sync_start(fn, on_done=None, on_error=None, on_progress=None, **_):
+        try:
+            res = fn(on_progress or (lambda *_: None), None)
+        except Exception as e:
+            if on_error:
+                on_error(str(e), "")
+        else:
+            if on_done:
+                on_done(res)
+        return None
+
+    monkeypatch.setattr(workers, "start", sync_start)
+    monkeypatch.setenv("CV_MAKER_OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr(
+        outreach,
+        "rewrite_field",
+        lambda client, profile, ad_text, field_label, current_text, instruction, lang="en", multiline=True: (
+            f"Refined {field_label}: {instruction}"
+        ),
+    )
+
+    b = StudioBackend(Settings(llm=LLMSettings(mode="cloud", provider="openai", model="gpt-5"), onboarded=True), sample)
+    b.updateCvFromQml({
+        "summaryTitle": "About Me",
+        "hiddenSections": ["publications", "contact"],
+    })
+    assert b.cvState["summaryTitle"] == "About Me"
+    assert "publications" in b.cvState["hiddenSections"]
+    assert "contact" in b.cvState["hiddenSections"]
+
+    orig_headline = b.cv.headline
+    received = []
+    b.fieldRewriteFinished.connect(lambda rid, txt, err: received.append((rid, txt, err)))
+    b.rewriteField("req_about_1", "About Me", b.cv.summary, "Make it punchier", True)
+    assert received == [("req_about_1", "Refined About Me: Make it punchier", "")]
+    # Scoped AI rewrite does not mutate unrelated CV fields
+    assert b.cv.headline == orig_headline
+    b.cleanup()

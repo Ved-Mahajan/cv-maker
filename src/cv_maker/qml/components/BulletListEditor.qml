@@ -7,6 +7,8 @@ ColumnLayout {
     id: root
     property var bullets: [] // [{text: "...", priority: 2}]
     property bool showPriority: true
+    property bool aiEnabled: true
+    property string sectionContext: "Bullet"
 
     signal changed(var newBullets)
 
@@ -113,6 +115,14 @@ ColumnLayout {
                     }
                 }
 
+                AiFieldButton {
+                    visible: root.aiEnabled
+                    compactIconOnly: true
+                    fieldLabel: root.sectionContext + " #" + (index + 1)
+                    currentText: modelData.text || ""
+                    multiline: true
+                    onApplied: function(t) { root.updateAt(index, {text: t}) }
+                }
                 StudioButton { compact: true; iconName: "arrowUp"; enabled: index > 0; onClicked: root.moveItem(index, -1) }
                 StudioButton { compact: true; iconName: "arrowDown"; enabled: index < root.bullets.length - 1; onClicked: root.moveItem(index, 1) }
                 StudioButton { compact: true; variant: "ghost"; iconName: "trash"; onClicked: root.removeAt(index) }

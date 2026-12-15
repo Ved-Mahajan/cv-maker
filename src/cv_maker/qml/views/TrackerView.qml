@@ -236,7 +236,7 @@ ColumnLayout {
                     CollapsibleCard {
                         Layout.fillWidth: true
                         title: "Role Change Radar (Zero-LLM Diff)"
-                        StudioTextField { id: radarInput; Layout.fillWidth: true; placeholder: "URL or paste current JD text…" }
+                        StudioTextField { id: radarInput; Layout.fillWidth: true; aiEnabled: false; placeholder: "URL or paste current JD text…" }
                         StudioButton { compact: true; text: "Check for JD Changes"; onClicked: backend.checkRadarForApp(root.selectedAppId, radarInput.text) }
                         Repeater {
                             model: (root.selectedApp() && root.selectedApp().radar_history) ? root.selectedApp().radar_history : []
@@ -256,7 +256,7 @@ ColumnLayout {
                         expanded: false
                         RowLayout {
                             Layout.fillWidth: true
-                            StudioTextField { id: salAmt; Layout.fillWidth: true; placeholder: "Amount (e.g. 95000)" }
+                            StudioTextField { id: salAmt; Layout.fillWidth: true; aiEnabled: false; placeholder: "Amount (e.g. 95000)" }
                             StudioButton { compact: true; text: "Log Offered"; onClicked: backend.addSalaryObs(root.selectedAppId, "offered", parseFloat(salAmt.text) || 0, "EUR") }
                         }
                     }

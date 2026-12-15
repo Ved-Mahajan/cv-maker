@@ -53,7 +53,7 @@ from ..models import (
     TEntry,
     TItem,
 )
-from ..render import FitReport, Renderer, default_cv_content, placeholder_letter
+from ..render import FitReport, Renderer, contact_lines as build_contact_lines, default_cv_content, placeholder_letter
 from . import workers
 from .image_provider import PreviewImageProvider, UserImageProvider
 
@@ -96,6 +96,7 @@ class StudioBackend(QObject):
     insightsStateChanged = Signal()
     confirmStateChanged = Signal()
     toastRequested = Signal(str, str, str)
+    fieldRewriteFinished = Signal(str, str, str)
 
     def __init__(
         self,
@@ -130,6 +131,7 @@ class StudioBackend(QObject):
         self._task = None
         self._render_task = None
         self._fetch_task = None
+        self._field_ai_task = None
         self._render_gen = 0
         self._preview_rev = 0
         self._preview_pages = 1
@@ -368,6 +370,8 @@ class StudioBackend(QObject):
                     "label": label_fn(e),
                     "included": t is not None,
                     "title": (t.title or "") if t else "",
+                    "subtitle": (t.subtitle or "") if t else "",
+                    "location": (t.location or "") if t else "",
                     "bullets": list(t.bullets) if t else [b.text for b in e.bullets if b.priority <= 2],
                 })
             return out
@@ -377,16 +381,41 @@ class StudioBackend(QObject):
             chosen = {t.id: t for t in getattr(self.cv, sec)}
             order = [t.id for t in getattr(self.cv, sec)] + [x.id for x in src if x.id not in chosen]
             by_id = {x.id: x for x in src}
-            return [
-                {"id": iid, "label": label_fn(by_id[iid]), "included": iid in chosen,
-                 "text": (chosen[iid].text or "") if iid in chosen else ""}
-                for iid in order if iid in by_id
-            ]
+            out = []
+            for iid in order:
+                if iid not in by_id:
+                    continue
+                x = by_id[iid]
+                t = chosen.get(iid)
+                out.append({
+                    "id": iid,
+                    "label": label_fn(x),
+                    "included": t is not None,
+                    "title": (t.title or "") if t else "",
+                    "subtitle": (t.subtitle or "") if t else "",
+                    "text": (t.text or "") if t else "",
+                    "placeholderTitle": getattr(x, "title", None) or getattr(x, "name", None) or getattr(x, "event", "") or "",
+                    "placeholderSubtitle": getattr(x, "venue", None) or getattr(x, "issuer", None) or getattr(x, "location", "") or "",
+                    "placeholderText": getattr(x, "role", None) or getattr(x, "description", "") or "",
+                })
+            return out
 
+        resolved_contacts = (
+            list(self.cv.contact_lines)
+            if self.cv.contact_lines is not None
+            else build_contact_lines(self.profile, self._lang)
+        )
         return {
+            "nameOverride": self.cv.name_override,
+            "defaultName": self.profile.personal.full_name,
             "headline": self.cv.headline,
+            "summaryTitle": self.cv.summary_title,
             "summary": self.cv.summary,
+            "contactLines": resolved_contacts,
+            "contactCustomized": self.cv.contact_lines is not None,
             "projectsTitle": self.cv.projects_title,
+            "publicationsTitle": self.cv.publications_title,
+            "hiddenSections": list(self.cv.hidden_sections or []),
             "experience": _entry_list("experience", lambda e: f"{e.title} — {e.employer}"),
             "projects": _entry_list("projects", lambda e: e.name),
             "education": _entry_list("education", lambda e: f"{e.degree} — {e.institution}"),
@@ -1010,12 +1039,23 @@ class StudioBackend(QObject):
     @Slot("QVariantMap")
     def updateCvFromQml(self, patch: dict) -> None:  # noqa: N802
         c = self.cv.model_copy(deep=True)
+        if "nameOverride" in patch:
+            c.name_override = str(patch["nameOverride"]).strip()
         if "headline" in patch:
             c.headline = str(patch["headline"]).strip()
+        if "summaryTitle" in patch:
+            c.summary_title = str(patch["summaryTitle"]).strip()
         if "summary" in patch:
             c.summary = str(patch["summary"]).strip()
+        if "contactLines" in patch:
+            raw_cl = patch["contactLines"]
+            c.contact_lines = None if raw_cl is None else [str(x).strip() for x in raw_cl]
         if "projectsTitle" in patch:
             c.projects_title = str(patch["projectsTitle"]).strip()
+        if "publicationsTitle" in patch:
+            c.publications_title = str(patch["publicationsTitle"]).strip()
+        if "hiddenSections" in patch:
+            c.hidden_sections = [str(x).strip() for x in (patch["hiddenSections"] or []) if str(x).strip()]
         for sec in ("experience", "projects", "education", "volunteering"):
             if sec in patch:
                 rows = []
@@ -1024,20 +1064,20 @@ class StudioBackend(QObject):
                         rows.append(TEntry(
                             id=r["id"],
                             title=str(r.get("title") or "").strip() or None,
+                            subtitle=str(r.get("subtitle") or "").strip() or None,
+                            location=str(r.get("location") or "").strip() or None,
                             bullets=[str(b).strip() for b in (r.get("bullets") or []) if str(b).strip()],
                         ))
                 setattr(c, sec, rows)
         for sec in ("certifications", "conferences", "publications", "awards"):
             if sec in patch:
-                old = {t.id: t for t in getattr(c, sec)}
                 rows = []
                 for r in patch[sec]:
                     if r.get("included"):
-                        o = old.get(r["id"])
                         rows.append(TItem(
                             id=r["id"],
-                            title=o.title if o else None,
-                            subtitle=o.subtitle if o else None,
+                            title=str(r.get("title") or "").strip() or None,
+                            subtitle=str(r.get("subtitle") or "").strip() or None,
                             text=str(r.get("text") or "").strip() or None,
                         ))
                 setattr(c, sec, rows)
@@ -1057,6 +1097,52 @@ class StudioBackend(QObject):
         self.cv = CvContent.model_validate(c.model_dump())
         self.cvStateChanged.emit()
         self.schedule_render()
+
+    @Slot()
+    def resetCvContactLines(self) -> None:  # noqa: N802
+        self.cv.contact_lines = None
+        self.cvStateChanged.emit()
+        self.schedule_render(0)
+
+    @Slot()
+    def syncSummaryToProfile(self) -> None:  # noqa: N802
+        self.profile.summary = self.cv.summary.strip()
+        self._profile_dirty = False
+        profile_store.save(self.profile)
+        self.profileStateChanged.emit()
+        self.toastRequested.emit("ok", "Saved to Master Profile", "About Me / Profile summary updated.")
+
+    @Slot(str, str, str, str, bool)
+    def rewriteField(self, request_id: str, field_label: str, current_text: str, instruction: str, multiline: bool = True) -> None:  # noqa: N802
+        client = self._safe_client()
+        if client is None:
+            self.fieldRewriteFinished.emit(request_id, "", "AI is not configured. Open Settings → AI.")
+            return
+        if self._field_ai_task is not None and getattr(self._field_ai_task, "cancel", None) is not None:
+            self._field_ai_task.cancel.set()
+        profile, ad_text, lang = self.profile, self._job_advert, self._lang
+
+        def job(p, c):
+            return outreach.rewrite_field(client, profile, ad_text, field_label, current_text, instruction, lang, multiline=multiline)
+
+        def done(rewritten: str):
+            self._field_ai_task = None
+            self.fieldRewriteFinished.emit(request_id, rewritten, "")
+
+        def err(msg, tb):
+            self._field_ai_task = None
+            if msg == "cancelled":
+                self.fieldRewriteFinished.emit(request_id, "", "Cancelled.")
+                return
+            self.fieldRewriteFinished.emit(request_id, "", msg.splitlines()[0][:180])
+
+        self._field_ai_task = workers.start(job, done, err)
+
+    @Slot()
+    def cancelFieldRewrite(self) -> None:  # noqa: N802
+        if self._field_ai_task is not None and getattr(self._field_ai_task, "cancel", None) is not None:
+            self._field_ai_task.cancel.set()
+        self._field_ai_task = None
 
     @Slot(str)
     def revertReframedTitle(self, entry_id: str) -> None:  # noqa: N802
@@ -1141,6 +1227,14 @@ class StudioBackend(QObject):
         self.letter = LetterContent.model_validate(d)
         self.letterStateChanged.emit()
         self.schedule_render()
+
+    @Slot("QVariantMap")
+    def updateOutreachFromQml(self, patch: dict) -> None:  # noqa: N802
+        if "drafts" in patch and isinstance(patch["drafts"], dict):
+            self._outreach_drafts = {**self._outreach_drafts, **patch["drafts"]}
+        if "formAnswers" in patch and isinstance(patch["formAnswers"], list):
+            self._form_answers = list(patch["formAnswers"])
+        self.outreachStateChanged.emit()
 
     # ---------------------------------------------------- Outreach & Apply Kit
 

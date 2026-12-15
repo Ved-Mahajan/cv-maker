@@ -1,5 +1,8 @@
-# PyInstaller spec — builds dist/cv-maker (onedir) for the AppImage.
+# PyInstaller spec — builds dist/cv-maker (onedir) for Linux, Windows, and AppImage.
+import sys
 from pathlib import Path
+
+_STRIP = sys.platform != "win32"
 
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules
 
@@ -68,8 +71,8 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="cv-maker",
-    strip=True,
+    strip=_STRIP,
     upx=False,
     console=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, strip=True, upx=False, name="cv-maker")
+coll = COLLECT(exe, a.binaries, a.datas, strip=_STRIP, upx=False, name="cv-maker")

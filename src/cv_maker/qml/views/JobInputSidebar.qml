@@ -71,6 +71,7 @@ Rectangle {
                 StudioTextField {
                     id: urlField
                     Layout.fillWidth: true
+                    aiEnabled: false
                     text: backend.jobInput.url
                     placeholder: "https://… job posting URL"
                     onEdited: function(t) { backend.updateJobInput({url: t}) }
@@ -202,6 +203,7 @@ Rectangle {
 
                 StudioTextArea {
                     Layout.fillWidth: true
+                    aiEnabled: false
                     minHeight: 150
                     maxHeight: 260
                     autoGrow: false

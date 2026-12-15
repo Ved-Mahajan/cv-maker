@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Layouts
 import ".."
 
 Column {
@@ -10,17 +11,37 @@ Column {
     property int minHeight: 72
     property int maxHeight: 240
     property bool autoGrow: true
+    property bool aiEnabled: true
+    property string aiContext: ""
 
     signal edited(string newText)
 
+    function applyExternalEdit(newText) {
+        ta.text = newText
+        root.edited(newText)
+    }
+
     spacing: 4
 
-    Text {
-        visible: root.label !== ""
-        text: root.label
-        font.pixelSize: 12
-        font.weight: Font.Medium
-        color: Theme.textSecondary
+    RowLayout {
+        visible: root.label !== "" || root.aiEnabled
+        width: parent.width
+        spacing: 6
+        Text {
+            visible: root.label !== ""
+            text: root.label
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            color: Theme.textSecondary
+        }
+        Item { Layout.fillWidth: true }
+        AiFieldButton {
+            visible: root.aiEnabled
+            fieldLabel: root.aiContext || root.label || root.placeholder || "Text"
+            currentText: ta.text
+            multiline: true
+            onApplied: function(t) { root.applyExternalEdit(t) }
+        }
     }
 
     Rectangle {
@@ -52,7 +73,6 @@ Column {
                 background: Item {}
                 onTextChanged: {
                     if (text !== root.text) {
-                        root.text = text
                         root.edited(text)
                     }
                 }

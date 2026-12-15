@@ -131,6 +131,7 @@ def contact_lines(profile: Profile, lang: str) -> list[str]:
 
 
 def build_cv_data(profile: Profile, content: CvContent, lang: str, photo: str | None) -> dict:
+    hidden = set(content.hidden_sections or [])
     by_id = {}
     for sec in ("experience", "education", "projects", "volunteering", "certifications",
                 "publications", "conferences", "awards"):
@@ -165,16 +166,16 @@ def build_cv_data(profile: Profile, content: CvContent, lang: str, photo: str | 
         return out
 
     main = []
-    if content.experience:
+    if content.experience and "experience" not in hidden:
         main.append({"title": label(lang, "experience"), "kind": "entries",
                      "entries": entries(content.experience, "experience")})
-    if content.projects:
+    if content.projects and "projects" not in hidden:
         main.append({"title": clean(content.projects_title) or label(lang, "projects"), "kind": "entries",
                      "entries": entries(content.projects, "projects")})
-    if content.education:
+    if content.education and "education" not in hidden:
         main.append({"title": label(lang, "education"), "kind": "entries",
                      "entries": entries(content.education, "education")})
-    if content.publications:
+    if content.publications and "publications" not in hidden:
         pubs = []
         for t in content.publications:
             src = by_id.get(t.id)
@@ -183,11 +184,11 @@ def build_cv_data(profile: Profile, content: CvContent, lang: str, photo: str | 
             pubs.append({"title": clean(t.title or src.title), "venue": clean(t.subtitle or src.venue),
                          "date": fmt_month(src.date, lang), "url": strip_url(src.url),
                          "role": clean(t.text or src.role)})
-        main.append({"title": label(lang, "publications"), "kind": "pubs", "entries": pubs})
-    if content.volunteering:
+        main.append({"title": clean(content.publications_title) or label(lang, "publications"), "kind": "pubs", "entries": pubs})
+    if content.volunteering and "volunteering" not in hidden:
         main.append({"title": label(lang, "volunteering"), "kind": "entries",
                      "entries": entries(content.volunteering, "volunteering")})
-    if content.awards:
+    if content.awards and "awards" not in hidden:
         awards = []
         for t in content.awards:
             src = by_id.get(t.id)
@@ -198,7 +199,7 @@ def build_cv_data(profile: Profile, content: CvContent, lang: str, photo: str | 
     main = [m for m in main if m["entries"]]
 
     side_sections = []
-    if content.certifications:
+    if content.certifications and "certifications" not in hidden:
         items = []
         for t in content.certifications:
             src = by_id.get(t.id)
@@ -208,7 +209,7 @@ def build_cv_data(profile: Profile, content: CvContent, lang: str, photo: str | 
             items.append({"title": clean(t.title or src.name), "subtitle": clean(t.subtitle or sub),
                           "extra": rich(t.text) if t.text else None})
         side_sections.append({"title": label(lang, "certifications"), "entries": items})
-    if content.conferences:
+    if content.conferences and "conferences" not in hidden:
         items = []
         for t in content.conferences:
             src = by_id.get(t.id)
@@ -222,20 +223,30 @@ def build_cv_data(profile: Profile, content: CvContent, lang: str, photo: str | 
         side_sections.append({"title": label(lang, "conferences"), "entries": items})
     side_sections = [s for s in side_sections if s["entries"]]
 
+    labels_map = {k: label(lang, k) for k in i18n.LABELS["en"]}
+    if clean(content.summary_title):
+        labels_map["profile"] = clean(content.summary_title)
+
+    raw_contacts = content.contact_lines if content.contact_lines is not None else contact_lines(profile, lang)
+
     return {
         "lang": lang,
-        "labels": {k: label(lang, k) for k in i18n.LABELS["en"]},
-        "name": clean(profile.personal.full_name),
+        "labels": labels_map,
+        "name": clean(content.name_override or profile.personal.full_name),
         "headline": clean(content.headline or profile.personal.headline),
         "photo": photo,
-        "summary": rich(content.summary),
-        "contact": [rich(c) for c in contact_lines(profile, lang)],
-        "skills": [{"category": clean(s.category), "items": clean(", ".join(s.items))}
-                   for s in content.skills if s.items],
-        "languages": [{"name": clean(lng.name), "level": clean(fmt_level(lng.level, lang))}
-                      for lng in content.languages],
+        "summary": [] if "summary" in hidden else rich(content.summary),
+        "contact": [] if "contact" in hidden else [rich(c) for c in raw_contacts if c.strip()],
+        "skills": [] if "skills" in hidden else [
+            {"category": clean(s.category), "items": clean(", ".join(s.items))}
+            for s in content.skills if s.items
+        ],
+        "languages": [] if "languages" in hidden else [
+            {"name": clean(lng.name), "level": clean(fmt_level(lng.level, lang))}
+            for lng in content.languages
+        ],
         "side_sections": side_sections,
-        "interests": clean(" · ".join(content.interests)),
+        "interests": "" if "interests" in hidden else clean(" · ".join(content.interests)),
         "main": main,
     }
 

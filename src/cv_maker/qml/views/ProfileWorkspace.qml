@@ -14,7 +14,7 @@ RowLayout {
 
     readonly property var navItems: [
         {id: "personal", label: "Personal details"},
-        {id: "summary", label: "Profile summary"},
+        {id: "summary", label: "About Me / Summary"},
         {id: "experience", label: "Work experience"},
         {id: "education", label: "Education"},
         {id: "projects", label: "Projects"},
@@ -141,14 +141,16 @@ RowLayout {
                     }
                 }
 
-                // SUMMARY
+                // SUMMARY / ABOUT ME
                 ColumnLayout {
                     visible: root.currentSection === "summary"
                     Layout.fillWidth: true
                     spacing: 10
-                    Text { text: "Profile summary"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                    Text { text: "About Me / Profile summary"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
                     StudioTextArea {
                         Layout.fillWidth: true; minHeight: 140
+                        label: "About Me"
+                        aiContext: "Master Profile About Me"
                         text: root.prof.summary || ""
                         placeholder: "2–4 sentences about your background and strengths…"
                         onEdited: function(t) { root.stagePatch({summary: t}) }
@@ -309,14 +311,378 @@ RowLayout {
                     }
                 }
 
-                // GENERIC FALLBACK FOR REMAINING PROFILE SECTIONS
-                Text {
-                    visible: ["education", "projects", "skills", "languages", "links", "certifications", "publications", "conferences", "awards", "volunteering", "interests", "letter"].indexOf(root.currentSection) >= 0
-                    text: "Editing " + root.currentSection + " (" + (Array.isArray(root.prof[root.currentSection]) ? root.prof[root.currentSection].length + " entries" : "configured") + "). Use Import PDF or Sample Profile to populate all structured sections."
-                    font.pixelSize: 13
-                    color: Theme.textSecondary
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
+                // EDUCATION
+                ColumnLayout {
+                    visible: root.currentSection === "education"
+                    Layout.fillWidth: true; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Education"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton {
+                            compact: true; text: "Add education"; iconName: "plus"
+                            onClicked: {
+                                var a = (root.prof.education || []).slice()
+                                a.push({degree: "", institution: "", start: "2020-10", bullets: [], priority: 2})
+                                root.stagePatch({education: a})
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: root.prof.education || []
+                        delegate: CollapsibleCard {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            title: (modelData.degree || "New Degree") + (modelData.institution ? " — " + modelData.institution : "")
+                            GridLayout {
+                                columns: 2; columnSpacing: 10; rowSpacing: 8; Layout.fillWidth: true
+                                StudioTextField { Layout.fillWidth: true; label: "Degree *"; text: modelData.degree || ""; onEdited: function(t) { var a = root.prof.education.slice(); a[index] = Object.assign({}, a[index], {degree: t}); root.stagePatch({education: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Institution *"; text: modelData.institution || ""; onEdited: function(t) { var a = root.prof.education.slice(); a[index] = Object.assign({}, a[index], {institution: t}); root.stagePatch({education: a}) } }
+                                MonthYearPicker { label: "Start *"; value: modelData.start || ""; onEdited: function(v) { var a = root.prof.education.slice(); a[index] = Object.assign({}, a[index], {start: v}); root.stagePatch({education: a}) } }
+                                MonthYearPicker { label: "End"; value: modelData.end || ""; onEdited: function(v) { var a = root.prof.education.slice(); a[index] = Object.assign({}, a[index], {end: v}); root.stagePatch({education: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Grade"; text: modelData.grade || ""; onEdited: function(t) { var a = root.prof.education.slice(); a[index] = Object.assign({}, a[index], {grade: t}); root.stagePatch({education: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Thesis"; text: modelData.thesis || ""; onEdited: function(t) { var a = root.prof.education.slice(); a[index] = Object.assign({}, a[index], {thesis: t}); root.stagePatch({education: a}) } }
+                            }
+                            BulletListEditor {
+                                Layout.fillWidth: true
+                                bullets: modelData.bullets || []
+                                onChanged: function(b) { var a = root.prof.education.slice(); a[index] = Object.assign({}, a[index], {bullets: b}); root.stagePatch({education: a}) }
+                            }
+                            StudioButton { compact: true; variant: "danger"; text: "Remove"; iconName: "trash"; onClicked: { var a = root.prof.education.slice(); a.splice(index, 1); root.stagePatch({education: a}) } }
+                        }
+                    }
+                }
+
+                // PROJECTS
+                ColumnLayout {
+                    visible: root.currentSection === "projects"
+                    Layout.fillWidth: true; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Projects"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton {
+                            compact: true; text: "Add project"; iconName: "plus"
+                            onClicked: {
+                                var a = (root.prof.projects || []).slice()
+                                a.push({name: "", organisation: "", start: "2024-01", bullets: [], technologies: [], priority: 2})
+                                root.stagePatch({projects: a})
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: root.prof.projects || []
+                        delegate: CollapsibleCard {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            title: modelData.name || "New Project"
+                            GridLayout {
+                                columns: 2; columnSpacing: 10; rowSpacing: 8; Layout.fillWidth: true
+                                StudioTextField { Layout.fillWidth: true; label: "Name"; text: modelData.name || ""; onEdited: function(t) { var a = root.prof.projects.slice(); a[index] = Object.assign({}, a[index], {name: t}); root.stagePatch({projects: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Organisation"; text: modelData.organisation || ""; onEdited: function(t) { var a = root.prof.projects.slice(); a[index] = Object.assign({}, a[index], {organisation: t}); root.stagePatch({projects: a}) } }
+                            }
+                            BulletListEditor {
+                                Layout.fillWidth: true
+                                bullets: modelData.bullets || []
+                                onChanged: function(b) { var a = root.prof.projects.slice(); a[index] = Object.assign({}, a[index], {bullets: b}); root.stagePatch({projects: a}) }
+                            }
+                            StudioButton { compact: true; variant: "danger"; text: "Remove"; iconName: "trash"; onClicked: { var a = root.prof.projects.slice(); a.splice(index, 1); root.stagePatch({projects: a}) } }
+                        }
+                    }
+                }
+
+                // SKILLS
+                ColumnLayout {
+                    visible: root.currentSection === "skills"
+                    Layout.fillWidth: true; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Skills"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton {
+                            compact: true; text: "Add category"; iconName: "plus"
+                            onClicked: {
+                                var a = (root.prof.skills || []).slice()
+                                a.push({name: "New Category", skills: []})
+                                root.stagePatch({skills: a})
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: root.prof.skills || []
+                        delegate: CollapsibleCard {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            title: modelData.name || "Category"
+                            RowLayout {
+                                Layout.fillWidth: true
+                                StudioTextField { Layout.fillWidth: true; label: "Category name"; text: modelData.name || ""; onEdited: function(t) { var a = root.prof.skills.slice(); a[index] = Object.assign({}, a[index], {name: t}); root.stagePatch({skills: a}) } }
+                                StudioButton { compact: true; variant: "ghost"; iconName: "trash"; onClicked: { var a = root.prof.skills.slice(); a.splice(index, 1); root.stagePatch({skills: a}) } }
+                            }
+                            TagInput {
+                                Layout.fillWidth: true; label: "Skills"
+                                tags: modelData.skills || []
+                                onTagsEdited: function(t) { var a = root.prof.skills.slice(); a[index] = Object.assign({}, a[index], {skills: t}); root.stagePatch({skills: a}) }
+                            }
+                        }
+                    }
+                }
+
+                // LANGUAGES
+                ColumnLayout {
+                    visible: root.currentSection === "languages"
+                    Layout.fillWidth: true; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Languages"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton {
+                            compact: true; text: "Add language"; iconName: "plus"
+                            onClicked: {
+                                var a = (root.prof.languages || []).slice()
+                                a.push({name: "English", level: "Fluent"})
+                                root.stagePatch({languages: a})
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: root.prof.languages || []
+                        delegate: RowLayout {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true; spacing: 8
+                            StudioTextField { Layout.fillWidth: true; label: "Language"; text: modelData.name || ""; onEdited: function(t) { var a = root.prof.languages.slice(); a[index] = Object.assign({}, a[index], {name: t}); root.stagePatch({languages: a}) } }
+                            StudioTextField { Layout.fillWidth: true; label: "Level *"; text: modelData.level || ""; onEdited: function(t) { var a = root.prof.languages.slice(); a[index] = Object.assign({}, a[index], {level: t}); root.stagePatch({languages: a}) } }
+                            StudioButton { compact: true; variant: "ghost"; iconName: "trash"; onClicked: { var a = root.prof.languages.slice(); a.splice(index, 1); root.stagePatch({languages: a}) } }
+                        }
+                    }
+                }
+
+                // LINKS
+                ColumnLayout {
+                    visible: root.currentSection === "links"
+                    Layout.fillWidth: true; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Links"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton {
+                            compact: true; text: "Add link"; iconName: "plus"
+                            onClicked: {
+                                var a = (root.prof.links || []).slice()
+                                a.push({label: "LinkedIn", url: "https://"})
+                                root.stagePatch({links: a})
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: root.prof.links || []
+                        delegate: RowLayout {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true; spacing: 8
+                            StudioTextField { Layout.fillWidth: true; label: "Label"; text: modelData.label || ""; onEdited: function(t) { var a = root.prof.links.slice(); a[index] = Object.assign({}, a[index], {label: t}); root.stagePatch({links: a}) } }
+                            StudioTextField { Layout.fillWidth: true; aiEnabled: false; label: "URL"; text: modelData.url || ""; onEdited: function(t) { var a = root.prof.links.slice(); a[index] = Object.assign({}, a[index], {url: t}); root.stagePatch({links: a}) } }
+                            StudioButton { compact: true; variant: "ghost"; iconName: "trash"; onClicked: { var a = root.prof.links.slice(); a.splice(index, 1); root.stagePatch({links: a}) } }
+                        }
+                    }
+                }
+
+                // CERTIFICATIONS
+                ColumnLayout {
+                    visible: root.currentSection === "certifications"
+                    Layout.fillWidth: true; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Certifications"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton {
+                            compact: true; text: "Add certification"; iconName: "plus"
+                            onClicked: {
+                                var a = (root.prof.certifications || []).slice()
+                                a.push({name: "", issuer: "", date: ""})
+                                root.stagePatch({certifications: a})
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: root.prof.certifications || []
+                        delegate: CollapsibleCard {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            title: modelData.name || "New Certification"
+                            GridLayout {
+                                columns: 2; columnSpacing: 10; rowSpacing: 8; Layout.fillWidth: true
+                                StudioTextField { Layout.fillWidth: true; label: "Name"; text: modelData.name || ""; onEdited: function(t) { var a = root.prof.certifications.slice(); a[index] = Object.assign({}, a[index], {name: t}); root.stagePatch({certifications: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Issuer"; text: modelData.issuer || ""; onEdited: function(t) { var a = root.prof.certifications.slice(); a[index] = Object.assign({}, a[index], {issuer: t}); root.stagePatch({certifications: a}) } }
+                                MonthYearPicker { label: "Date"; value: modelData.date || ""; onEdited: function(v) { var a = root.prof.certifications.slice(); a[index] = Object.assign({}, a[index], {date: v}); root.stagePatch({certifications: a}) } }
+                            }
+                            StudioButton { compact: true; variant: "danger"; text: "Remove"; iconName: "trash"; onClicked: { var a = root.prof.certifications.slice(); a.splice(index, 1); root.stagePatch({certifications: a}) } }
+                        }
+                    }
+                }
+
+                // PUBLICATIONS
+                ColumnLayout {
+                    visible: root.currentSection === "publications"
+                    Layout.fillWidth: true; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Publications"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton {
+                            compact: true; text: "Add publication"; iconName: "plus"
+                            onClicked: {
+                                var a = (root.prof.publications || []).slice()
+                                a.push({title: "", venue: "", date: "", url: "", role: ""})
+                                root.stagePatch({publications: a})
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: root.prof.publications || []
+                        delegate: CollapsibleCard {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            title: modelData.title || "New Publication"
+                            GridLayout {
+                                columns: 2; columnSpacing: 10; rowSpacing: 8; Layout.fillWidth: true
+                                StudioTextField { Layout.fillWidth: true; Layout.columnSpan: 2; label: "Title"; text: modelData.title || ""; onEdited: function(t) { var a = root.prof.publications.slice(); a[index] = Object.assign({}, a[index], {title: t}); root.stagePatch({publications: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Venue / Journal"; text: modelData.venue || ""; onEdited: function(t) { var a = root.prof.publications.slice(); a[index] = Object.assign({}, a[index], {venue: t}); root.stagePatch({publications: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Role / Authors"; text: modelData.role || ""; onEdited: function(t) { var a = root.prof.publications.slice(); a[index] = Object.assign({}, a[index], {role: t}); root.stagePatch({publications: a}) } }
+                                MonthYearPicker { label: "Date"; value: modelData.date || ""; onEdited: function(v) { var a = root.prof.publications.slice(); a[index] = Object.assign({}, a[index], {date: v}); root.stagePatch({publications: a}) } }
+                                StudioTextField { Layout.fillWidth: true; aiEnabled: false; label: "URL"; text: modelData.url || ""; onEdited: function(t) { var a = root.prof.publications.slice(); a[index] = Object.assign({}, a[index], {url: t}); root.stagePatch({publications: a}) } }
+                            }
+                            StudioButton { compact: true; variant: "danger"; text: "Remove"; iconName: "trash"; onClicked: { var a = root.prof.publications.slice(); a.splice(index, 1); root.stagePatch({publications: a}) } }
+                        }
+                    }
+                }
+
+                // CONFERENCES
+                ColumnLayout {
+                    visible: root.currentSection === "conferences"
+                    Layout.fillWidth: true; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Conferences & talks"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton {
+                            compact: true; text: "Add conference"; iconName: "plus"
+                            onClicked: {
+                                var a = (root.prof.conferences || []).slice()
+                                a.push({event: "", location: "", date: "", kind: "Talk", title: ""})
+                                root.stagePatch({conferences: a})
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: root.prof.conferences || []
+                        delegate: CollapsibleCard {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            title: modelData.event || "New Conference"
+                            GridLayout {
+                                columns: 2; columnSpacing: 10; rowSpacing: 8; Layout.fillWidth: true
+                                StudioTextField { Layout.fillWidth: true; label: "Event"; text: modelData.event || ""; onEdited: function(t) { var a = root.prof.conferences.slice(); a[index] = Object.assign({}, a[index], {event: t}); root.stagePatch({conferences: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Location"; text: modelData.location || ""; onEdited: function(t) { var a = root.prof.conferences.slice(); a[index] = Object.assign({}, a[index], {location: t}); root.stagePatch({conferences: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Kind (Talk / Poster)"; text: modelData.kind || ""; onEdited: function(t) { var a = root.prof.conferences.slice(); a[index] = Object.assign({}, a[index], {kind: t}); root.stagePatch({conferences: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Talk Title"; text: modelData.title || ""; onEdited: function(t) { var a = root.prof.conferences.slice(); a[index] = Object.assign({}, a[index], {title: t}); root.stagePatch({conferences: a}) } }
+                            }
+                            StudioButton { compact: true; variant: "danger"; text: "Remove"; iconName: "trash"; onClicked: { var a = root.prof.conferences.slice(); a.splice(index, 1); root.stagePatch({conferences: a}) } }
+                        }
+                    }
+                }
+
+                // AWARDS
+                ColumnLayout {
+                    visible: root.currentSection === "awards"
+                    Layout.fillWidth: true; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Honours & awards"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton {
+                            compact: true; text: "Add award"; iconName: "plus"
+                            onClicked: {
+                                var a = (root.prof.awards || []).slice()
+                                a.push({title: "", issuer: "", date: "", description: ""})
+                                root.stagePatch({awards: a})
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: root.prof.awards || []
+                        delegate: CollapsibleCard {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            title: modelData.title || "New Award"
+                            GridLayout {
+                                columns: 2; columnSpacing: 10; rowSpacing: 8; Layout.fillWidth: true
+                                StudioTextField { Layout.fillWidth: true; label: "Title"; text: modelData.title || ""; onEdited: function(t) { var a = root.prof.awards.slice(); a[index] = Object.assign({}, a[index], {title: t}); root.stagePatch({awards: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Issuer"; text: modelData.issuer || ""; onEdited: function(t) { var a = root.prof.awards.slice(); a[index] = Object.assign({}, a[index], {issuer: t}); root.stagePatch({awards: a}) } }
+                            }
+                            StudioTextArea { Layout.fillWidth: true; label: "Description"; text: modelData.description || ""; minHeight: 56; onEdited: function(t) { var a = root.prof.awards.slice(); a[index] = Object.assign({}, a[index], {description: t}); root.stagePatch({awards: a}) } }
+                            StudioButton { compact: true; variant: "danger"; text: "Remove"; iconName: "trash"; onClicked: { var a = root.prof.awards.slice(); a.splice(index, 1); root.stagePatch({awards: a}) } }
+                        }
+                    }
+                }
+
+                // VOLUNTEERING
+                ColumnLayout {
+                    visible: root.currentSection === "volunteering"
+                    Layout.fillWidth: true; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Volunteering"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton {
+                            compact: true; text: "Add volunteering"; iconName: "plus"
+                            onClicked: {
+                                var a = (root.prof.volunteering || []).slice()
+                                a.push({role: "", organisation: "", start: "2023-01", bullets: []})
+                                root.stagePatch({volunteering: a})
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: root.prof.volunteering || []
+                        delegate: CollapsibleCard {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            title: (modelData.role || "New Role") + (modelData.organisation ? " — " + modelData.organisation : "")
+                            GridLayout {
+                                columns: 2; columnSpacing: 10; rowSpacing: 8; Layout.fillWidth: true
+                                StudioTextField { Layout.fillWidth: true; label: "Role"; text: modelData.role || ""; onEdited: function(t) { var a = root.prof.volunteering.slice(); a[index] = Object.assign({}, a[index], {role: t}); root.stagePatch({volunteering: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Organisation"; text: modelData.organisation || ""; onEdited: function(t) { var a = root.prof.volunteering.slice(); a[index] = Object.assign({}, a[index], {organisation: t}); root.stagePatch({volunteering: a}) } }
+                            }
+                            BulletListEditor {
+                                Layout.fillWidth: true
+                                bullets: modelData.bullets || []
+                                onChanged: function(b) { var a = root.prof.volunteering.slice(); a[index] = Object.assign({}, a[index], {bullets: b}); root.stagePatch({volunteering: a}) }
+                            }
+                            StudioButton { compact: true; variant: "danger"; text: "Remove"; iconName: "trash"; onClicked: { var a = root.prof.volunteering.slice(); a.splice(index, 1); root.stagePatch({volunteering: a}) } }
+                        }
+                    }
+                }
+
+                // INTERESTS
+                ColumnLayout {
+                    visible: root.currentSection === "interests"
+                    Layout.fillWidth: true; spacing: 10
+                    Text { text: "Interests"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                    TagInput {
+                        Layout.fillWidth: true; label: "Interests"
+                        tags: root.prof.interests || []
+                        onTagsEdited: function(t) { root.stagePatch({interests: t}) }
+                    }
+                }
+
+                // COVER LETTER DEFAULTS
+                ColumnLayout {
+                    visible: root.currentSection === "letter"
+                    Layout.fillWidth: true; spacing: 10
+                    Text { text: "Cover letter defaults"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                    StudioTextField { Layout.fillWidth: true; label: "Default salary expectation"; text: root.prof.letter ? root.prof.letter.salary : ""; onEdited: function(t) { var l = Object.assign({}, root.prof.letter, {salary: t}); root.stagePatch({letter: l}) } }
+                    StudioTextField { Layout.fillWidth: true; label: "Default earliest start / notice"; text: root.prof.letter ? root.prof.letter.start_date : ""; onEdited: function(t) { var l = Object.assign({}, root.prof.letter, {start_date: t}); root.stagePatch({letter: l}) } }
+                    StudioTextField { Layout.fillWidth: true; label: "Relocation note"; text: root.prof.letter ? root.prof.letter.relocation : ""; onEdited: function(t) { var l = Object.assign({}, root.prof.letter, {relocation: t}); root.stagePatch({letter: l}) } }
                 }
             }
         }

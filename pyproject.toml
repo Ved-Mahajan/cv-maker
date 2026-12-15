@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cv-maker"
+version = "1.0.0"
+description = "Tailor your CV and cover letter to any job advert with AI (local Ollama or cloud), exported as one-page PDFs."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "PySide6-Essentials>=6.7",
+  "typst>=0.13",
+  "openai>=1.40",
+  "anthropic>=0.40",
+  "pydantic>=2.6",
+  "keyring>=25",
+  "pypdf>=4.2",
+  "platformdirs>=4",
+  "PyYAML>=6",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pillow>=10", "pyinstaller>=6.10"]
+
+[project.scripts]
+cv-maker = "cv_maker.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cv_maker = ["templates/*.typ", "assets/*", "data/*.yaml", "qml/*.qml", "qml/*.js", "qml/qmldir", "qml/**/*.qml", "qml/**/*.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

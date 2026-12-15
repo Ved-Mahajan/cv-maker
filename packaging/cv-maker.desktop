@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=CV Maker
+GenericName=CV & Cover Letter Generator
+Comment=Tailor your CV and cover letter to any job advert with AI
+Exec=cv-maker %F
+Icon=cv-maker
+Terminal=false
+Categories=Office;WordProcessor;
+Keywords=CV;resume;cover letter;job;application;Lebenslauf;Bewerbung;
+StartupWMClass=cv-maker

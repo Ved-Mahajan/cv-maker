@@ -1,0 +1,111 @@
+# Neutral placeholder profile shipped with CV Maker (fictional person).
+personal:
+  first_name: Alex
+  last_name: Example
+  headline: Data Analyst | Python & Cloud
+  email: alex.example@example.com
+  phone: +49 151 00000000
+  street: Musterstraße 1
+  postal_code: '10115'
+  city: Berlin
+  country: Germany
+  photo: ''
+links:
+- label: LinkedIn
+  url: https://linkedin.com/in/alex-example
+- label: GitHub
+  url: https://github.com/alex-example
+summary: Data analyst with four years of experience building reliable data pipelines and dashboards.
+  Comfortable across Python, SQL and cloud tooling, with a focus on data quality and clear communication
+  of results to non-technical stakeholders.
+experience:
+- id: exp1
+  title: Data Analyst
+  employer: Example Logistics GmbH
+  city: Berlin
+  country: Germany
+  start: 2022-03
+  current: true
+  employment_type: full-time
+  priority: 1
+  technologies: [Python, SQL, Airflow, AWS, Tableau]
+  bullets:
+  - text: Automated weekly reporting with Python and Airflow, saving the team 6 hours per week.
+    priority: 1
+  - text: Built a demand-forecasting model that reduced stock-outs by 12% across 40 warehouses.
+    priority: 1
+  - text: Designed Tableau dashboards used daily by 30 operations managers.
+    priority: 2
+  - text: Introduced data-quality checks for incoming partner data.
+    priority: 3
+- id: exp2
+  title: Working Student Data
+  employer: Sample Retail AG
+  city: Hamburg
+  country: Germany
+  start: 2020-04
+  end: 2022-02
+  employment_type: working student
+  priority: 2
+  technologies: [SQL, Excel, Power BI]
+  bullets:
+  - text: Cleaned and merged sales data from 3 legacy systems into one SQL database.
+    priority: 1
+  - text: Supported the BI team with ad-hoc analyses for marketing campaigns.
+    priority: 2
+education:
+- id: edu1
+  degree: M.Sc. Statistics
+  institution: Example University
+  city: Hamburg
+  country: Germany
+  start: 2019-10
+  end: 2022-02
+  grade: '1.4'
+  thesis: Bayesian methods for sparse retail demand
+  priority: 1
+- id: edu2
+  degree: B.Sc. Mathematics
+  institution: Sample University of Applied Sciences
+  city: Bremen
+  country: Germany
+  start: 2016-10
+  end: 2019-09
+  grade: '1.9'
+  priority: 2
+projects:
+- id: prj1
+  name: Open Bike-Sharing Analysis
+  organisation: Personal project
+  start: 2023-01
+  end: 2023-06
+  url: https://github.com/alex-example/bikes
+  technologies: [Python, pandas, scikit-learn]
+  priority: 2
+  bullets:
+  - text: Analysed 2 million public bike-sharing trips and predicted station demand with gradient boosting.
+    priority: 1
+skills:
+- name: Programming
+  skills: [Python, SQL, R, Bash]
+- name: Data & ML
+  skills: [pandas, scikit-learn, Airflow, Tableau, Power BI]
+- name: Cloud & Tools
+  skills: [AWS, Docker, Git, Linux]
+languages:
+- name: German
+  level: Native
+- name: English
+  level: C1
+certifications:
+- id: cert1
+  name: AWS Certified Cloud Practitioner
+  issuer: Amazon Web Services
+  date: 2023-05
+awards:
+- id: awd1
+  title: Best Master's Thesis Award
+  issuer: Example University
+  date: 2022-06
+  description: Awarded for the **best thesis** of the statistics department in 2022.
+interests: [Cycling, Chess, Cooking]

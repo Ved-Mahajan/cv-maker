@@ -1,0 +1,352 @@
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+import ".."
+import "../components"
+
+RowLayout {
+    id: root
+    spacing: 0
+
+    property string currentSection: "personal"
+    property int selectedRecordIdx: 0
+    readonly property var prof: backend.profileState
+
+    readonly property var navItems: [
+        {id: "personal", label: "Personal details"},
+        {id: "summary", label: "Profile summary"},
+        {id: "experience", label: "Work experience"},
+        {id: "education", label: "Education"},
+        {id: "projects", label: "Projects"},
+        {id: "skills", label: "Skills"},
+        {id: "languages", label: "Languages"},
+        {id: "links", label: "Links"},
+        {id: "certifications", label: "Certifications"},
+        {id: "publications", label: "Publications"},
+        {id: "conferences", label: "Conferences & talks"},
+        {id: "awards", label: "Honours & awards"},
+        {id: "volunteering", label: "Volunteering"},
+        {id: "interests", label: "Interests"},
+        {id: "letter", label: "Cover letter defaults"},
+        {id: "targets", label: "Targets & Guardrails"},
+        {id: "proof_points", label: "Proof Points"},
+        {id: "voice_dna", label: "Voice DNA & Rules"}
+    ]
+
+    function stagePatch(patch) {
+        var copy = Object.assign({}, root.prof, patch)
+        backend.stageProfile(copy)
+    }
+
+    // Left 18-section Nav Rail
+    Rectangle {
+        Layout.preferredWidth: 220
+        Layout.fillHeight: true
+        color: Theme.bgSurface
+
+        Rectangle { anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.right: parent.right; width: 1; color: Theme.borderSubtle }
+
+        ScrollView {
+            anchors.fill: parent
+            anchors.margins: 10
+            clip: true
+
+            Column {
+                width: parent.width
+                spacing: 3
+
+                Repeater {
+                    model: root.navItems
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: parent.width
+                        height: 32
+                        radius: Theme.rSm
+                        color: root.currentSection === modelData.id ? Theme.accentSoft : (navMa.containsMouse ? Theme.bgHover : "transparent")
+                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            anchors.leftMargin: 10
+                            text: modelData.label
+                            font.pixelSize: 12
+                            font.weight: root.currentSection === modelData.id ? Font.DemiBold : Font.Normal
+                            color: root.currentSection === modelData.id ? Theme.accent : Theme.textPrimary
+                        }
+
+                        MouseArea {
+                            id: navMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.currentSection = modelData.id
+                                root.selectedRecordIdx = 0
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Right: Section Editor + Sticky Save Bar
+    ColumnLayout {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        spacing: 0
+
+        ScrollView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentWidth: availableWidth
+            clip: true
+
+            ColumnLayout {
+                width: Math.min(820, parent.width - 32)
+                x: 16
+                y: 16
+                spacing: 12
+
+                // PERSONAL
+                ColumnLayout {
+                    visible: root.currentSection === "personal"
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Text { text: "Personal details"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+
+                    RowLayout {
+                        spacing: 12
+                        Rectangle {
+                            width: 72; height: 72; radius: 36; color: Theme.bgSurface; border.width: 1; border.color: Theme.borderSubtle; clip: true
+                            Image {
+                                anchors.fill: parent; fillMode: Image.PreserveAspectCrop; cache: false
+                                source: root.prof.personal && root.prof.personal.photo ? "image://userfile/photo?rev=" + root.prof.userImgRev : ""
+                            }
+                        }
+                        StudioButton { compact: true; text: "Choose photo…"; onClicked: backend.chooseProfileImage("photo") }
+                        StudioButton { compact: true; variant: "ghost"; text: "Remove"; onClicked: backend.clearProfileImage("photo") }
+                    }
+
+                    GridLayout {
+                        columns: 2; columnSpacing: 12; rowSpacing: 10; Layout.fillWidth: true
+                        StudioTextField { Layout.fillWidth: true; label: "First name *"; text: root.prof.personal ? root.prof.personal.first_name : ""; onEdited: function(t) { var p = Object.assign({}, root.prof.personal, {first_name: t}); root.stagePatch({personal: p}) } }
+                        StudioTextField { Layout.fillWidth: true; label: "Last name *"; text: root.prof.personal ? root.prof.personal.last_name : ""; onEdited: function(t) { var p = Object.assign({}, root.prof.personal, {last_name: t}); root.stagePatch({personal: p}) } }
+                        StudioTextField { Layout.fillWidth: true; Layout.columnSpan: 2; label: "Professional title *"; text: root.prof.personal ? root.prof.personal.headline : ""; onEdited: function(t) { var p = Object.assign({}, root.prof.personal, {headline: t}); root.stagePatch({personal: p}) } }
+                        StudioTextField { Layout.fillWidth: true; label: "Email *"; text: root.prof.personal ? root.prof.personal.email : ""; onEdited: function(t) { var p = Object.assign({}, root.prof.personal, {email: t}); root.stagePatch({personal: p}) } }
+                        StudioTextField { Layout.fillWidth: true; label: "Phone"; text: root.prof.personal ? root.prof.personal.phone : ""; onEdited: function(t) { var p = Object.assign({}, root.prof.personal, {phone: t}); root.stagePatch({personal: p}) } }
+                        StudioTextField { Layout.fillWidth: true; label: "City *"; text: root.prof.personal ? root.prof.personal.city : ""; onEdited: function(t) { var p = Object.assign({}, root.prof.personal, {city: t}); root.stagePatch({personal: p}) } }
+                        StudioTextField { Layout.fillWidth: true; label: "Country"; text: root.prof.personal ? root.prof.personal.country : ""; onEdited: function(t) { var p = Object.assign({}, root.prof.personal, {country: t}); root.stagePatch({personal: p}) } }
+                    }
+                }
+
+                // SUMMARY
+                ColumnLayout {
+                    visible: root.currentSection === "summary"
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Text { text: "Profile summary"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                    StudioTextArea {
+                        Layout.fillWidth: true; minHeight: 140
+                        text: root.prof.summary || ""
+                        placeholder: "2–4 sentences about your background and strengths…"
+                        onEdited: function(t) { root.stagePatch({summary: t}) }
+                    }
+                }
+
+                // EXPERIENCE (Master-Detail)
+                ColumnLayout {
+                    visible: root.currentSection === "experience"
+                    Layout.fillWidth: true
+                    spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Work experience"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton {
+                            compact: true; text: "Add position"; iconName: "plus"
+                            onClicked: {
+                                var arr = (root.prof.experience || []).slice()
+                                arr.push({title: "", employer: "", start: "2024-01", bullets: [], technologies: [], priority: 2})
+                                root.stagePatch({experience: arr})
+                                root.selectedRecordIdx = arr.length - 1
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 8
+                        Repeater {
+                            model: root.prof.experience || []
+                            delegate: StudioButton {
+                                required property var modelData
+                                required property int index
+                                compact: true
+                                variant: root.selectedRecordIdx === index ? "primary" : "secondary"
+                                text: (modelData.title || "New") + (modelData.employer ? " · " + modelData.employer : "")
+                                onClicked: root.selectedRecordIdx = index
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        id: expCard
+                        visible: (root.prof.experience || []).length > 0 && root.selectedRecordIdx < (root.prof.experience || []).length
+                        Layout.fillWidth: true
+                        implicitHeight: expForm.implicitHeight + 24
+                        radius: Theme.rLg; color: Theme.bgSurface; border.width: 1; border.color: Theme.borderSubtle
+
+                        property var cur: (root.prof.experience || [])[root.selectedRecordIdx] || {}
+
+                        ColumnLayout {
+                            id: expForm; anchors.fill: parent; anchors.margins: 12; spacing: 10
+                            GridLayout {
+                                columns: 2; columnSpacing: 10; rowSpacing: 8; Layout.fillWidth: true
+                                StudioTextField { Layout.fillWidth: true; label: "Job title *"; text: expCard.cur.title || ""; onEdited: function(t) { var a = root.prof.experience.slice(); a[root.selectedRecordIdx] = Object.assign({}, a[root.selectedRecordIdx], {title: t}); root.stagePatch({experience: a}) } }
+                                StudioTextField { Layout.fillWidth: true; label: "Employer *"; text: expCard.cur.employer || ""; onEdited: function(t) { var a = root.prof.experience.slice(); a[root.selectedRecordIdx] = Object.assign({}, a[root.selectedRecordIdx], {employer: t}); root.stagePatch({experience: a}) } }
+                                MonthYearPicker { label: "Start *"; value: expCard.cur.start || ""; onEdited: function(v) { var a = root.prof.experience.slice(); a[root.selectedRecordIdx] = Object.assign({}, a[root.selectedRecordIdx], {start: v}); root.stagePatch({experience: a}) } }
+                                MonthYearPicker { label: "End"; value: expCard.cur.end || ""; onEdited: function(v) { var a = root.prof.experience.slice(); a[root.selectedRecordIdx] = Object.assign({}, a[root.selectedRecordIdx], {end: v}); root.stagePatch({experience: a}) } }
+                            }
+                            BulletListEditor {
+                                Layout.fillWidth: true
+                                bullets: expCard.cur.bullets || []
+                                onChanged: function(b) { var a = root.prof.experience.slice(); a[root.selectedRecordIdx] = Object.assign({}, a[root.selectedRecordIdx], {bullets: b}); root.stagePatch({experience: a}) }
+                            }
+                            TagInput {
+                                Layout.fillWidth: true; label: "Technologies"
+                                tags: expCard.cur.technologies || []
+                                onTagsEdited: function(t) { var a = root.prof.experience.slice(); a[root.selectedRecordIdx] = Object.assign({}, a[root.selectedRecordIdx], {technologies: t}); root.stagePatch({experience: a}) }
+                            }
+                        }
+                    }
+                }
+
+                // TARGETS & GUARDRAILS (career-ops Pillar 2/8)
+                ColumnLayout {
+                    visible: root.currentSection === "targets"
+                    Layout.fillWidth: true; spacing: 10
+                    Text { text: "Targets, Work Auth & Guardrails"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                    TagInput {
+                        Layout.fillWidth: true; label: "Countries where you already hold work authorization"
+                        tags: root.prof.targets ? root.prof.targets.authorized_in : []
+                        onTagsEdited: function(t) { var tg = Object.assign({}, root.prof.targets, {authorized_in: t}); root.stagePatch({targets: tg}) }
+                    }
+                    TagInput {
+                        Layout.fillWidth: true; label: "Company blacklist (Evaluator blocks these before calling AI)"
+                        tags: root.prof.targets ? root.prof.targets.company_blacklist : []
+                        onTagsEdited: function(t) { var tg = Object.assign({}, root.prof.targets, {company_blacklist: t}); root.stagePatch({targets: tg}) }
+                    }
+                    TagInput {
+                        Layout.fillWidth: true; label: "Dealbreakers"
+                        tags: root.prof.targets ? root.prof.targets.dealbreakers : []
+                        onTagsEdited: function(t) { var tg = Object.assign({}, root.prof.targets, {dealbreakers: t}); root.stagePatch({targets: tg}) }
+                    }
+                    StudioTextField {
+                        Layout.fillWidth: true; label: "Target compensation"
+                        text: root.prof.targets ? root.prof.targets.target_salary : ""
+                        placeholder: "e.g. 90,000 EUR"
+                        onEdited: function(t) { var tg = Object.assign({}, root.prof.targets, {target_salary: t}); root.stagePatch({targets: tg}) }
+                    }
+                }
+
+                // PROOF POINTS (article-digest)
+                ColumnLayout {
+                    visible: root.currentSection === "proof_points"
+                    Layout.fillWidth: true; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Proof Points (Verified Deep Metrics)"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton {
+                            compact: true; text: "Add proof point"; iconName: "plus"
+                            onClicked: {
+                                var arr = (root.prof.proof_points || []).slice()
+                                arr.push({title: "Case study / project", url: "", metrics_and_facts: ""})
+                                root.stagePatch({proof_points: arr})
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: root.prof.proof_points || []
+                        delegate: CollapsibleCard {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            title: modelData.title || "Proof point"
+                            StudioTextField { Layout.fillWidth: true; label: "Title"; text: modelData.title || ""; onEdited: function(t) { var a = root.prof.proof_points.slice(); a[index] = Object.assign({}, a[index], {title: t}); root.stagePatch({proof_points: a}) } }
+                            StudioTextArea { Layout.fillWidth: true; label: "Verified facts & metrics"; text: modelData.metrics_and_facts || ""; onEdited: function(t) { var a = root.prof.proof_points.slice(); a[index] = Object.assign({}, a[index], {metrics_and_facts: t}); root.stagePatch({proof_points: a}) } }
+                        }
+                    }
+                }
+
+                // VOICE DNA & HOUSE RULES
+                ColumnLayout {
+                    visible: root.currentSection === "voice_dna"
+                    Layout.fillWidth: true; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { Layout.fillWidth: true; text: "Voice DNA & Persistent House Rules"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Theme.textPrimary }
+                        StudioButton { compact: true; text: "Extract from Sample Letters"; iconName: "sparkles"; onClicked: backend.extractVoiceDna() }
+                    }
+                    StudioTextArea {
+                        Layout.fillWidth: true; label: "Tone & cadence notes"
+                        text: root.prof.voice_dna ? root.prof.voice_dna.tone_notes : ""
+                        onEdited: function(t) { var v = Object.assign({}, root.prof.voice_dna, {tone_notes: t}); root.stagePatch({voice_dna: v}) }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 6
+                        StudioTextField { id: newRule; Layout.fillWidth: true; placeholder: "Add house rule (e.g. Never reorder Education)…" }
+                        StudioButton { compact: true; text: "Add rule"; onClicked: { backend.addHouseRule(newRule.text); newRule.text = "" } }
+                    }
+                    Repeater {
+                        model: (root.prof.voice_dna && root.prof.voice_dna.house_rules) ? root.prof.voice_dna.house_rules : []
+                        delegate: RowLayout {
+                            required property string modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            Text { Layout.fillWidth: true; text: "• " + modelData; font.pixelSize: 12; color: Theme.textPrimary }
+                            StudioButton { compact: true; variant: "ghost"; iconName: "trash"; onClicked: backend.removeHouseRule(index) }
+                        }
+                    }
+                }
+
+                // GENERIC FALLBACK FOR REMAINING PROFILE SECTIONS
+                Text {
+                    visible: ["education", "projects", "skills", "languages", "links", "certifications", "publications", "conferences", "awards", "volunteering", "interests", "letter"].indexOf(root.currentSection) >= 0
+                    text: "Editing " + root.currentSection + " (" + (Array.isArray(root.prof[root.currentSection]) ? root.prof[root.currentSection].length + " entries" : "configured") + "). Use Import PDF or Sample Profile to populate all structured sections."
+                    font.pixelSize: 13
+                    color: Theme.textSecondary
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+            }
+        }
+
+        // Sticky Bottom Action Bar
+        Rectangle {
+            Layout.fillWidth: true
+            height: 54
+            color: Theme.bgSurface
+
+            Rectangle { anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; height: 1; color: Theme.borderSubtle }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 8
+
+                Text {
+                    Layout.fillWidth: true
+                    text: root.prof.dirty ? "Unsaved profile changes" : "Profile synced"
+                    font.pixelSize: 12
+                    color: root.prof.dirty ? Theme.warning : Theme.textMuted
+                }
+
+                StudioButton { compact: true; text: "Backup .zip"; iconName: "download"; onClicked: backend.exportBackupZip() }
+                StudioButton { compact: true; text: "Restore .zip"; iconName: "upload"; onClicked: backend.importBackupZip() }
+                StudioButton { compact: true; text: "Import PDF…"; onClicked: backend.importProfilePdf() }
+                StudioButton { compact: true; variant: "primary"; text: "Save Profile"; iconName: "check"; onClicked: backend.saveProfile() }
+            }
+        }
+    }
+}

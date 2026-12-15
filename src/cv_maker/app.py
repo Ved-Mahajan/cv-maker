@@ -7,7 +7,7 @@ import sys
 
 
 def selftest(out: str) -> int:
-    """Render the bundled sample profile to a PDF without a GUI (used to verify builds)."""
+    """Render the bundled sample profile to a PDF and verify headless QML startup."""
     from . import profile_store
     from .fit import Workbench
     from .render import Renderer, default_cv_content, placeholder_letter
@@ -26,17 +26,50 @@ def selftest(out: str) -> int:
                     return 1
         with open(out, "wb") as fh:
             fh.write(r.pdf("cv", Workbench(r, p, "en").cv_data(default_cv_content(p))))
-        print(f"selftest ok: {out}")
-        return 0
     finally:
         r.cleanup()
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import QUrl
+    from PySide6.QtQml import QQmlApplicationEngine
+    from PySide6.QtQuickControls2 import QQuickStyle
+    from PySide6.QtWidgets import QApplication
+
+    from .config import LLMSettings, Settings
+    from .paths import QML_DIR
+    from .ui.backend import StudioBackend
+    from .ui.image_provider import PreviewImageProvider, UserImageProvider
+
+    QQuickStyle.setStyle("Basic")
+    app = QApplication.instance() or QApplication(["cv-maker", "--selftest"])
+    preview_provider = PreviewImageProvider()
+    user_img_provider = UserImageProvider()
+    backend = StudioBackend(Settings(llm=LLMSettings(), onboarded=True), p, preview_provider, user_img_provider)
+    engine = QQmlApplicationEngine()
+    warnings: list[str] = []
+    engine.warnings.connect(lambda errs: warnings.extend(e.toString() for e in errs))
+    engine.addImageProvider("preview", preview_provider)
+    engine.addImageProvider("userfile", user_img_provider)
+    engine.rootContext().setContextProperty("backend", backend)
+    engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
+    root_count = len(engine.rootObjects())
+    backend.cleanup()
+    del engine
+    _ = app
+    if root_count != 1 or warnings:
+        print(f"QML selftest failed (roots={root_count}): {warnings}", file=sys.stderr)
+        return 1
+    print(f"selftest ok (Typst + QML): {out}")
+    return 0
 
 
 def main() -> int:
     if len(sys.argv) >= 3 and sys.argv[1] == "--selftest":
         return selftest(sys.argv[2])
-    # Prefer Wayland, fall back to X11 automatically.
-    os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
+    # On Linux, prefer Wayland and fall back to X11 automatically.
+    # macOS ('cocoa') and Windows ('windows') must use their native Qt platform plugins.
+    if sys.platform.startswith("linux"):
+        os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
 
     from PySide6.QtCore import QUrl
     from PySide6.QtGui import QFont, QIcon

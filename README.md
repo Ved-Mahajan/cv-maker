@@ -15,15 +15,27 @@ The exported PDFs use a clean two-column CV design and a matching cover letter, 
 * **Private by default.** Your contact details are never sent to the AI. With Ollama nothing leaves
   your computer at all.
 
-## Download & run (AppImage)
+## Download & install
 
-```bash
-chmod +x CV_Maker-1.0.0-x86_64.AppImage
-./CV_Maker-1.0.0-x86_64.AppImage
-```
+Pre-built binaries are produced for every release (and via GitHub Actions workflow runs):
 
-If you see a FUSE error, install `libfuse2` (Ubuntu: `sudo apt install libfuse2`) or run the file with
-`--appimage-extract-and-run`.
+* **macOS (Apple Silicon `arm64`)**: open `CV_Maker-<version>-macos-arm64.dmg` and drag **CV Maker.app** to **Applications**.
+  * *Unsigned / ad-hoc builds*: on first launch, right-click **CV Maker.app** → **Open** (or run `xattr -cr "/Applications/CV Maker.app"`).
+* **Windows (`x64`)**: run `CV_Maker-<version>-windows-x64-setup.exe` (per-user installer, no admin rights required) or extract the portable `CV_Maker-<version>-windows-x64.zip` and launch `cv-maker.exe`.
+* **Ubuntu / Debian (`amd64`)**:
+  ```bash
+  sudo apt install ./cv-maker_<version>_amd64.deb
+  ```
+* **Fedora (`x86_64`)**:
+  ```bash
+  sudo dnf install ./cv-maker-<version>-1.x86_64.rpm
+  ```
+* **Linux AppImage (`x86_64`)**:
+  ```bash
+  chmod +x CV_Maker-<version>-x86_64.AppImage
+  ./CV_Maker-<version>-x86_64.AppImage
+  ```
+  If you see a FUSE error, install `libfuse2` (Ubuntu: `sudo apt install libfuse2`) or run with `--appimage-extract-and-run`.
 
 ### First start
 
@@ -80,21 +92,26 @@ Layout:
 | `src/cv_maker/importer.py` | PDF → text → profile (via the AI), merge |
 | `src/cv_maker/ui/` | PySide6 GUI (wizard, main window, editors, preview) |
 
-### Building the AppImage
+### Building multi-OS binaries
 
-```bash
-./packaging/build_appimage.sh
-```
+Each target has a self-contained packaging script under `packaging/` that bundles the app with PyInstaller (`packaging/cv-maker.spec`), checks for leaked user files, runs a headless Typst + Qt6/QML smoke test (`--selftest`), and creates the native package:
 
-The script installs the project, builds it with PyInstaller (onedir), assembles an `AppDir`, and packs
-it with `appimagetool`, which it downloads into `packaging/.tools/`. Building on a recent distro gives
-an AppImage that only runs on equally recent systems. For one that runs almost everywhere, build on
-Ubuntu 22.04:
+| Target | Command | Output |
+|---|---|---|
+| **macOS Apple Silicon (`.dmg`)** | `./packaging/build_dmg.sh` | `CV_Maker-<ver>-macos-arm64.dmg` |
+| **Windows (`x64` `.exe` + `.zip`)** | `pwsh -File packaging/build_windows.ps1` | `CV_Maker-<ver>-windows-x64-setup.exe` & `CV_Maker-<ver>-windows-x64.zip` |
+| **Ubuntu / Debian (`.deb`)** | `./packaging/build_deb.sh` | `cv-maker_<ver>_amd64.deb` |
+| **Fedora (`.rpm`)** | `./packaging/build_rpm.sh` | `cv-maker-<ver>-1.x86_64.rpm` |
+| **Linux AppImage (`x86_64`)** | `./packaging/build_appimage.sh` | `CV_Maker-<ver>-x86_64.AppImage` |
+
+For maximum Linux compatibility (`glibc 2.35`, Ubuntu 22.04+), you can build both the AppImage and `.deb` inside Docker:
 
 ```bash
 docker build -t cv-maker-build packaging
 docker run --rm -v "$PWD":/src cv-maker-build
 ```
 
-The GitHub workflow in `.github/workflows/release.yml` does the same on every `v*` tag and attaches the
-AppImage to the release.
+### GitHub Actions CI & releases
+
+* **`.github/workflows/ci.yml`** runs `pytest` and the headless Typst + QML `--selftest` across Ubuntu (`ubuntu-24.04`), Windows (`windows-latest`), and macOS Apple Silicon (`macos-15`) on every push and pull request.
+* **`.github/workflows/release.yml`** builds, installs/smoke-tests, and uploads all 5 OS distributions plus `SHA256SUMS.txt`. Trigger it manually anytime from **Actions → Release Binaries → Run workflow**, or push a `v*` tag (e.g. `git tag v1.0.0 && git push --tags`) to automatically publish a GitHub Release.

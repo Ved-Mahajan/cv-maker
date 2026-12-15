@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -115,31 +116,50 @@ def ollama_models(base_url: str = "http://localhost:11434", timeout: float = 2.0
 
 
 _ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+_SUBPROCESS_FLAGS: dict = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)} if sys.platform == "win32" else {}
 
 
 def _sanitized_host_env() -> dict[str, str]:
     """Return a subprocess environment stripped of PyInstaller/AppImage overrides."""
     env = dict(os.environ)
-    if "LD_LIBRARY_PATH_ORIG" in env:
-        if env["LD_LIBRARY_PATH_ORIG"]:
-            env["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH_ORIG"]
-        else:
-            env.pop("LD_LIBRARY_PATH", None)
-    elif "LD_LIBRARY_PATH" in env:
-        parts = [
-            p for p in env["LD_LIBRARY_PATH"].split(os.pathsep)
-            if p and "_MEI" not in p and "AppDir" not in p and "/usr/lib/cv-maker" not in p
-        ]
-        if parts:
-            env["LD_LIBRARY_PATH"] = os.pathsep.join(parts)
-        else:
-            env.pop("LD_LIBRARY_PATH", None)
+    for ld_var in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH"):
+        orig_var = f"{ld_var}_ORIG"
+        if orig_var in env:
+            if env[orig_var]:
+                env[ld_var] = env[orig_var]
+            else:
+                env.pop(ld_var, None)
+        elif ld_var in env:
+            parts = [
+                p for p in env[ld_var].split(os.pathsep)
+                if p and "_MEI" not in p and "AppDir" not in p and "/usr/lib/cv-maker" not in p and ".app/Contents/" not in p
+            ]
+            if parts:
+                env[ld_var] = os.pathsep.join(parts)
+            else:
+                env.pop(ld_var, None)
     for var in ("PYTHONHOME", "PYTHONPATH", "QT_PLUGIN_PATH", "QML2_IMPORT_PATH"):
         env.pop(var, None)
-    local_bin = str(Path.home() / ".local" / "bin")
+
+    extra_bins = [str(Path.home() / ".local" / "bin")]
+    if sys.platform == "darwin":
+        extra_bins.extend([
+            str(Path.home() / ".antigravity" / "antigravity" / "bin"),
+            "/Applications/Antigravity.app/Contents/Resources/app/bin",
+            "/opt/homebrew/bin",
+            "/usr/local/bin",
+        ])
+    elif sys.platform == "win32":
+        local_app = env.get("LOCALAPPDATA")
+        if local_app:
+            extra_bins.append(str(Path(local_app) / "Programs" / "Antigravity" / "bin"))
+
     path_parts = env.get("PATH", "").split(os.pathsep) if env.get("PATH") else []
-    if local_bin not in path_parts:
-        env["PATH"] = os.pathsep.join([local_bin, *path_parts]) if path_parts else local_bin
+    for b in reversed(extra_bins):
+        if b not in path_parts:
+            path_parts.insert(0, b)
+    if path_parts:
+        env["PATH"] = os.pathsep.join(path_parts)
     return env
 
 
@@ -156,9 +176,24 @@ def agy_binary(custom_path: str = "") -> str | None:
     found = shutil.which("agy", path=env_path)
     if found:
         return found
-    fallback = Path.home() / ".local" / "bin" / "agy"
-    if fallback.is_file() and os.access(fallback, os.X_OK):
-        return str(fallback)
+    candidates = [Path.home() / ".local" / "bin" / "agy"]
+    if sys.platform == "darwin":
+        candidates.extend([
+            Path.home() / ".antigravity" / "antigravity" / "bin" / "agy",
+            Path("/Applications/Antigravity.app/Contents/Resources/app/bin/agy"),
+            Path("/opt/homebrew/bin/agy"),
+            Path("/usr/local/bin/agy"),
+        ])
+    elif sys.platform == "win32":
+        local_app = os.environ.get("LOCALAPPDATA")
+        if local_app:
+            candidates.extend([
+                Path(local_app) / "Programs" / "Antigravity" / "bin" / "agy.cmd",
+                Path(local_app) / "Programs" / "Antigravity" / "bin" / "agy.exe",
+            ])
+    for cand in candidates:
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return str(cand)
     return None
 
 
@@ -174,6 +209,7 @@ def agy_auth_status(binary: str | None = None, timeout: float = 10.0) -> tuple[b
             text=True,
             timeout=timeout,
             env=_sanitized_host_env(),
+            **_SUBPROCESS_FLAGS,
         )
         msg = (res.stdout or res.stderr or "").strip()
         if res.returncode == 0:
@@ -219,6 +255,7 @@ def agy_models(binary: str | None = None, timeout: float = 15.0) -> list[dict[st
             text=True,
             timeout=timeout,
             env=_sanitized_host_env(),
+            **_SUBPROCESS_FLAGS,
         )
         if res.returncode != 0:
             return None
@@ -239,6 +276,7 @@ def agy_usage_summary(binary: str | None = None, timeout: float = 10.0) -> str:
             text=True,
             timeout=timeout,
             env=_sanitized_host_env(),
+            **_SUBPROCESS_FLAGS,
         )
         if res.returncode != 0 or not res.stdout.strip():
             return ""
@@ -640,6 +678,7 @@ class LLMClient:
                 text=True,
                 cwd=tmp_dir,
                 env=_sanitized_host_env(),
+                **_SUBPROCESS_FLAGS,
             )
             assert proc.stdin is not None and proc.stdout is not None
             try:

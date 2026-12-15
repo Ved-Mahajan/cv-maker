@@ -1,13 +1,31 @@
-# PyInstaller spec — builds dist/cv-maker (onedir) for Linux, Windows, and AppImage.
+# PyInstaller spec — builds dist/cv-maker (onedir) for Linux/Windows/AppImage
+# and dist/CV Maker.app (macOS BUNDLE) on macOS (Apple Silicon arm64 / macOS).
+import re
 import sys
 from pathlib import Path
 
-_STRIP = sys.platform != "win32"
-
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules
+
+_IS_LINUX = sys.platform.startswith("linux")
+_IS_MAC = sys.platform == "darwin"
+_IS_WIN = sys.platform == "win32"
+
+# Never strip Mach-O binaries on macOS (invalidates Apple Silicon signatures) or PE DLLs on Windows.
+_STRIP = _IS_LINUX
 
 ROOT = Path(SPECPATH).parent
 PKG = ROOT / "src" / "cv_maker"
+
+_init_text = (PKG / "__init__.py").read_text(encoding="utf-8")
+_ver_match = re.search(r'__version__\s*=\s*["\']([^"\']+)["\']', _init_text)
+_VERSION = _ver_match.group(1) if _ver_match else "1.0.0"
+
+if _IS_WIN and (ROOT / "packaging" / "cv-maker.ico").exists():
+    _ICON = str(ROOT / "packaging" / "cv-maker.ico")
+elif _IS_MAC and (ROOT / "packaging" / "cv-maker.icns").exists():
+    _ICON = str(ROOT / "packaging" / "cv-maker.icns")
+else:
+    _ICON = None
 
 datas = [
     (str(PKG / "templates"), "cv_maker/templates"),
@@ -22,8 +40,21 @@ binaries = collect_dynamic_libs("typst")
 hiddenimports = (
     collect_submodules("cv_maker")
     + collect_submodules("keyring.backends")
-    + ["secretstorage", "jeepney", "anthropic", "openai", "typst"]
+    + [
+        "anthropic",
+        "openai",
+        "typst",
+        "certifi",
+        "PySide6.QtCore",
+        "PySide6.QtGui",
+        "PySide6.QtWidgets",
+        "PySide6.QtQml",
+        "PySide6.QtQuick",
+        "PySide6.QtQuickControls2",
+    ]
 )
+if _IS_LINUX:
+    hiddenimports += ["secretstorage", "jeepney"]
 
 excludes = [
     "tkinter", "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.QtWebEngineQuick",
@@ -47,23 +78,27 @@ a = Analysis(
     excludes=excludes,
     noarchive=False,
 )
-# Drop system GTK/ICU pulled in by Qt's GTK platform theme plugin and unused Qt modules: they bloat the
-# bundle and can clash with the host's GTK. Qt ships its own ICU.
-_DROP = ("libgtk-3", "libgdk-3", "libgdk_pixbuf", "libglycin", "libqgtk3", "libicudata.so.7", "libicuuc.so.7",
-         "libicui18n.so.7", "libQt6Quick3D", "libQt6Pdf", "libatk", "libcairo",
-         "libpango", "libharfbuzz-gobject", "librsvg", "libepoxy", "libtiff", "libjxl", "libheif")
-_KEEP_ICU = "PySide6/Qt/lib/"
 
+if _IS_LINUX:
+    # Drop system GTK/ICU pulled in by Qt's GTK platform theme plugin and unused Qt modules on Linux:
+    # they bloat the bundle and can clash with the host's GTK. Qt ships its own ICU.
+    _DROP = (
+        "libgtk-3", "libgdk-3", "libgdk_pixbuf", "libglycin", "libqgtk3",
+        "libicudata.so.7", "libicuuc.so.7", "libicui18n.so.7",
+        "libQt6Quick3D", "libQt6Pdf", "libatk", "libcairo",
+        "libpango", "libharfbuzz-gobject", "librsvg", "libepoxy", "libtiff", "libjxl", "libheif",
+    )
+    _KEEP_ICU = "PySide6/Qt/lib/"
 
-def _wanted(entry):
-    dest = entry[0]
-    name = dest.rsplit("/", 1)[-1]
-    if name.startswith(("libicudata", "libicuuc", "libicui18n")) and dest.startswith(_KEEP_ICU):
-        return True
-    return not any(name.startswith(d) for d in _DROP)
+    def _wanted(entry):
+        dest = entry[0].replace("\\", "/")
+        name = Path(dest).name
+        if name.startswith(("libicudata", "libicuuc", "libicui18n")) and dest.startswith(_KEEP_ICU):
+            return True
+        return not any(name.startswith(d) for d in _DROP)
 
+    a.binaries = [b for b in a.binaries if _wanted(b)]
 
-a.binaries = [b for b in a.binaries if _wanted(b)]
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
@@ -71,8 +106,26 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="cv-maker",
+    icon=_ICON,
     strip=_STRIP,
     upx=False,
     console=False,
 )
 coll = COLLECT(exe, a.binaries, a.datas, strip=_STRIP, upx=False, name="cv-maker")
+
+if _IS_MAC:
+    app = BUNDLE(
+        coll,
+        name="CV Maker.app",
+        icon=_ICON,
+        bundle_identifier="io.github.cv_maker",
+        info_plist={
+            "CFBundleName": "CV Maker",
+            "CFBundleDisplayName": "CV Maker",
+            "CFBundleShortVersionString": _VERSION,
+            "CFBundleVersion": _VERSION,
+            "LSMinimumSystemVersion": "12.0",
+            "NSHighResolutionCapable": True,
+            "NSSupportsAutomaticGraphicsSwitching": True,
+        },
+    )

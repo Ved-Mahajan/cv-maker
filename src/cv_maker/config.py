@@ -44,14 +44,14 @@ def load_settings() -> Settings:
     p = _settings_path()
     if p.exists():
         try:
-            return Settings.model_validate_json(p.read_text())
+            return Settings.model_validate_json(p.read_text(encoding="utf-8"))
         except Exception:
             pass
     return Settings()
 
 
 def save_settings(s: Settings) -> None:
-    _settings_path().write_text(s.model_dump_json(indent=2))
+    _settings_path().write_text(s.model_dump_json(indent=2), encoding="utf-8")
 
 
 # ------------------------------------------------------------------ secrets
@@ -93,7 +93,7 @@ def get_api_key(provider: str) -> str:
     f = _secrets_file()
     if f.exists():
         try:
-            return json.loads(f.read_text()).get(provider, "")
+            return json.loads(f.read_text(encoding="utf-8")).get(provider, "")
         except Exception:
             return ""
     return ""
@@ -118,13 +118,14 @@ def set_api_key(provider: str, key: str) -> str:
     data = {}
     if f.exists():
         try:
-            data = json.loads(f.read_text())
+            data = json.loads(f.read_text(encoding="utf-8"))
         except Exception:
             data = {}
     if key:
         data[provider] = key
     else:
         data.pop(provider, None)
-    f.write_text(json.dumps(data))
-    os.chmod(f, 0o600)
+    f.write_text(json.dumps(data), encoding="utf-8")
+    if os.name != "nt":
+        os.chmod(f, 0o600)
     return "file"

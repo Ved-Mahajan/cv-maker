@@ -85,7 +85,7 @@ def main() -> int:
     QQuickStyle.setStyle("Basic")
     app = QApplication(sys.argv)
     app.setApplicationName("CV Maker")
-    app.setDesktopFileName("cv-maker")
+    app.setDesktopFileName("io.github.cv_maker")
     icon = ASSETS_DIR / "icon.png"
     if icon.exists():
         app.setWindowIcon(QIcon(str(icon)))

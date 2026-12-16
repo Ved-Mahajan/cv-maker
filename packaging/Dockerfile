@@ -5,11 +5,16 @@
 FROM ubuntu:22.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl dpkg-dev file binutils git \
+      ca-certificates curl dpkg-dev file binutils git appstream gnupg \
       python3.11 python3.11-venv python3.11-dev python3-pip \
-      libgl1 libegl1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 \
-      libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-randr0 \
-      libxcb-render-util0 libxcb-image0 libwayland-client0 libwayland-cursor0 libwayland-egl1 && \
+      libglib2.0-0 libgssapi-krb5-2 libgl1 libegl1 \
+      libfontconfig1 libfreetype6 fonts-dejavu-core libdbus-1-3 \
+      libx11-6 libx11-xcb1 libxcb1 libxext6 \
+      libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 \
+      libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+      libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 \
+      libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 \
+      libwayland-client0 libwayland-cursor0 libwayland-egl1 && \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 ENV PYTHON=python3.11

@@ -47,7 +47,7 @@ mkdir -p \
 
 cp -a "$ROOT/dist/cv-maker/." "$STAGE/opt/cv-maker/"
 ln -sf /opt/cv-maker/cv-maker "$STAGE/usr/bin/cv-maker"
-cp "$ROOT/packaging/cv-maker.desktop" "$STAGE/usr/share/applications/cv-maker.desktop"
+cp "$ROOT/packaging/cv-maker.desktop" "$STAGE/usr/share/applications/io.github.cv_maker.desktop"
 cp "$ROOT/packaging/cv-maker.png" "$STAGE/usr/share/icons/hicolor/256x256/apps/cv-maker.png"
 cp "$ROOT/packaging/io.github.cv_maker.appdata.xml" "$STAGE/usr/share/metainfo/io.github.cv_maker.appdata.xml"
 
@@ -58,7 +58,7 @@ Section: utils
 Priority: optional
 Architecture: ${DEB_ARCH}
 Maintainer: CV Maker <noreply@github.com>
-Depends: libgl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libxcb-cursor0, libfontconfig1, libdbus-1-3
+Depends: libglib2.0-0, libgl1, libegl1, libx11-6, libx11-xcb1, libxcb1, libxext6, libxkbcommon0, libxkbcommon-x11-0, libxcb-cursor0, libfontconfig1, libfreetype6, libdbus-1-3
 Recommends: libwayland-client0, libwayland-cursor0, libwayland-egl1
 Description: AI-powered CV & cover letter studio
  Tailor your CV and cover letter to any job advert with AI (local Ollama,

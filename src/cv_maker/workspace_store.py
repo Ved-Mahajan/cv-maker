@@ -314,7 +314,7 @@ def import_backup_zip(src: Path) -> list[str]:
             if member.is_dir():
                 continue
             target = (root / member.filename).resolve()
-            if not str(target).startswith(str(root) + "/") and target != root:
+            if not target.is_relative_to(root):
                 continue
             target.parent.mkdir(parents=True, exist_ok=True)
             with zf.open(member) as src_fh:

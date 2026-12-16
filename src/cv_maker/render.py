@@ -388,9 +388,13 @@ class Renderer:
         folder.mkdir(parents=True, exist_ok=True)
         name = {"cv": "cv.typ", "cv_ats": "cv_ats.typ", "letter": "cover_letter.typ"}.get(kind, "cover_letter.typ")
         shutil.copy(self._dir / name, folder / name)
-        (folder / f"{Path(name).stem}.data.json").write_text(json.dumps(data, ensure_ascii=False, indent=2))
-        src = (folder / name).read_text().replace('json("data.json")', f'json("{Path(name).stem}.data.json")')
-        (folder / name).write_text(src)
+        (folder / f"{Path(name).stem}.data.json").write_text(
+            json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        src = (folder / name).read_text(encoding="utf-8").replace(
+            'json("data.json")', f'json("{Path(name).stem}.data.json")'
+        )
+        (folder / name).write_text(src, encoding="utf-8")
         for key in ("photo", "signature"):
             if data.get(key):
                 shutil.copy(self._dir / data[key], folder / data[key])

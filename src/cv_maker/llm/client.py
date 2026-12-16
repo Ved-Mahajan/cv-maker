@@ -131,11 +131,11 @@ def _sanitized_host_env() -> dict[str, str]:
                 env.pop(ld_var, None)
         elif ld_var in env:
             parts = [
-                p for p in env[ld_var].split(os.pathsep)
+                p for p in env[ld_var].split(":")
                 if p and "_MEI" not in p and "AppDir" not in p and "/usr/lib/cv-maker" not in p and ".app/Contents/" not in p
             ]
             if parts:
-                env[ld_var] = os.pathsep.join(parts)
+                env[ld_var] = ":".join(parts)
             else:
                 env.pop(ld_var, None)
     for var in ("PYTHONHOME", "PYTHONPATH", "QT_PLUGIN_PATH", "QML2_IMPORT_PATH"):

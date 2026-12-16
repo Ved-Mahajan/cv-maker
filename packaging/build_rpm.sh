@@ -58,7 +58,7 @@ Source1:        cv-maker.desktop
 Source2:        cv-maker.png
 Source3:        io.github.cv_maker.appdata.xml
 AutoReqProv:    no
-Requires:       mesa-libGL, mesa-libEGL, libxkbcommon, libxkbcommon-x11, xcb-util-cursor, fontconfig, dbus-libs
+Requires:       glib2, mesa-libGL, mesa-libEGL, libxkbcommon, libxkbcommon-x11, xcb-util-cursor, fontconfig, dbus-libs
 
 %description
 Tailor your CV and cover letter to any job advert with AI (local Ollama,
@@ -72,14 +72,14 @@ mkdir -p %{buildroot}/opt/cv-maker
 cp -a . %{buildroot}/opt/cv-maker/
 mkdir -p %{buildroot}/usr/bin
 ln -sf /opt/cv-maker/cv-maker %{buildroot}/usr/bin/cv-maker
-install -Dm644 %{SOURCE1} %{buildroot}/usr/share/applications/cv-maker.desktop
+install -Dm644 %{SOURCE1} %{buildroot}/usr/share/applications/io.github.cv_maker.desktop
 install -Dm644 %{SOURCE2} %{buildroot}/usr/share/icons/hicolor/256x256/apps/cv-maker.png
 install -Dm644 %{SOURCE3} %{buildroot}/usr/share/metainfo/io.github.cv_maker.appdata.xml
 
 %files
 /opt/cv-maker
 /usr/bin/cv-maker
-/usr/share/applications/cv-maker.desktop
+/usr/share/applications/io.github.cv_maker.desktop
 /usr/share/icons/hicolor/256x256/apps/cv-maker.png
 /usr/share/metainfo/io.github.cv_maker.appdata.xml
 EOF

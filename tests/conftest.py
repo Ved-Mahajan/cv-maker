@@ -11,8 +11,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 @pytest.fixture(autouse=True)
 def isolated_dirs(tmp_path, monkeypatch):
     """Never touch the real user's config/data during tests."""
-    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    import cv_maker.paths as paths_mod
+
+    data_dir = tmp_path / "data"
+    config_dir = tmp_path / "config"
+    monkeypatch.setenv("XDG_DATA_HOME", str(data_dir))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(config_dir))
+    monkeypatch.setattr(paths_mod, "user_data_dir", lambda *a, **kw: str(data_dir))
+    monkeypatch.setattr(paths_mod, "user_config_dir", lambda *a, **kw: str(config_dir))
     yield
 
 

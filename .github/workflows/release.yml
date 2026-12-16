@@ -33,19 +33,26 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: System libraries for Qt, Python & AppImage (glibc 2.35)
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            ca-certificates curl file binutils \
+            ca-certificates curl file binutils appstream gnupg \
             python3.11 python3.11-venv python3.11-dev \
-            libgl1 libegl1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libfontconfig1 libdbus-1-3
+            libglib2.0-0 libgssapi-krb5-2 libgl1 libegl1 \
+            libfontconfig1 libfreetype6 fonts-dejavu-core libdbus-1-3 \
+            libx11-6 libx11-xcb1 libxcb1 libxext6 \
+            libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 \
+            libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 \
+            libwayland-client0 libwayland-cursor0 libwayland-egl1
       - name: Build AppImage
         run: PYTHON=python3.11 ./packaging/build_appimage.sh
       - name: Verify AppImage selftest (Typst + QML)
         run: QT_QPA_PLATFORM=offscreen ./CV_Maker-*.AppImage --appimage-extract-and-run --selftest /tmp/selftest_appimage.pdf
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-linux-appimage
           path: CV_Maker-*.AppImage
@@ -59,21 +66,28 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: System libraries for Qt, Python & dpkg (Ubuntu 22.04+ compatible)
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates dpkg-dev binutils \
             python3.11 python3.11-venv python3.11-dev \
-            libgl1 libegl1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libfontconfig1 libdbus-1-3
+            libglib2.0-0 libgssapi-krb5-2 libgl1 libegl1 \
+            libfontconfig1 libfreetype6 fonts-dejavu-core libdbus-1-3 \
+            libx11-6 libx11-xcb1 libxcb1 libxext6 \
+            libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 \
+            libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 \
+            libwayland-client0 libwayland-cursor0 libwayland-egl1
       - name: Build .deb package
         run: PYTHON=python3.11 ./packaging/build_deb.sh
       - name: Install .deb and verify /usr/bin/cv-maker selftest
         run: |
           apt-get install -y ./cv-maker_*_amd64.deb
           QT_QPA_PLATFORM=offscreen /usr/bin/cv-maker --selftest /tmp/selftest_deb.pdf
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-ubuntu-deb
           path: cv-maker_*_amd64.deb
@@ -85,7 +99,7 @@ jobs:
     container:
       image: fedora:41
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Fedora build & Qt runtime dependencies
         run: |
           dnf install -y python3 python3-pip rpm-build binutils \
@@ -97,7 +111,7 @@ jobs:
         run: |
           dnf install -y ./cv-maker-*.rpm
           QT_QPA_PLATFORM=offscreen /usr/bin/cv-maker --selftest /tmp/selftest_rpm.pdf
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-fedora-rpm
           path: cv-maker-*.rpm
@@ -107,8 +121,8 @@ jobs:
     name: Windows (x64 Setup .exe & .zip)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: "pip"
@@ -119,7 +133,7 @@ jobs:
           REQUIRE_INNO: "1"
         run: |
           pwsh -File packaging/build_windows.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-windows-x64
           path: |
@@ -129,7 +143,7 @@ jobs:
 
   macos-arm64:
     name: macOS Apple Silicon (.dmg)
-    runs-on: macos-15
+    runs-on: macos-latest
     env:
       APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
       APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -138,8 +152,8 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: "pip"
@@ -163,7 +177,7 @@ jobs:
         run: ./packaging/build_dmg.sh
       - name: Verify DMG image checksum & structure
         run: hdiutil verify CV_Maker-*-macos-arm64.dmg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-macos-arm64-dmg
           path: CV_Maker-*-macos-arm64.dmg
@@ -174,7 +188,7 @@ jobs:
     needs: [appimage, ubuntu-deb, fedora-rpm, windows, macos-arm64]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: release-assets
           merge-multiple: true
@@ -188,7 +202,7 @@ jobs:
             cat SHA256SUMS.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cv-maker-all-platforms
           path: release-assets/*
@@ -202,12 +216,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: cv-maker-all-platforms
           path: release-assets
       - name: Upload release binaries
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
           files: release-assets/*

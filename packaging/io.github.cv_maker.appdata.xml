@@ -5,11 +5,16 @@
   <project_license>MIT</project_license>
   <name>CV Maker</name>
   <summary>Tailor your CV and cover letter to any job advert with AI</summary>
+  <developer_name>Ved Mahajan</developer_name>
+  <url type="homepage">https://github.com/Ved-Mahajan/cv-maker</url>
   <description>
     <p>Paste a job advert, pick English or German, and CV Maker writes a tailored one-page CV and cover
     letter from your own profile using a local (Ollama) or cloud AI model. The AI never invents facts.</p>
   </description>
-  <launchable type="desktop-id">cv-maker.desktop</launchable>
+  <launchable type="desktop-id">io.github.cv_maker.desktop</launchable>
+  <provides>
+    <id>cv-maker.desktop</id>
+  </provides>
   <content_rating type="oars-1.1"/>
   <releases><release version="1.0.0" date="2026-11-30"/></releases>
 </component>

@@ -30,8 +30,8 @@ mkdir -p AppDir/usr/lib AppDir/usr/share/applications AppDir/usr/share/icons/hic
 cp -a dist/cv-maker AppDir/usr/lib/cv-maker
 cp packaging/AppRun AppDir/AppRun
 chmod +x AppDir/AppRun
-cp packaging/cv-maker.desktop AppDir/cv-maker.desktop
-cp packaging/cv-maker.desktop AppDir/usr/share/applications/
+cp packaging/cv-maker.desktop AppDir/io.github.cv_maker.desktop
+cp packaging/cv-maker.desktop AppDir/usr/share/applications/io.github.cv_maker.desktop
 cp packaging/cv-maker.png AppDir/cv-maker.png
 cp packaging/cv-maker.png AppDir/usr/share/icons/hicolor/256x256/apps/cv-maker.png
 cp packaging/io.github.cv_maker.appdata.xml AppDir/usr/share/metainfo/

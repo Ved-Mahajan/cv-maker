@@ -7,13 +7,13 @@ on:
     paths:
       - "packaging/**"
       - "pyproject.toml"
-      - "src/cv_maker/app.py"
+      - "src/cv_maker/**"
       - ".github/workflows/release.yml"
   pull_request:
     paths:
       - "packaging/**"
       - "pyproject.toml"
-      - "src/cv_maker/app.py"
+      - "src/cv_maker/**"
       - ".github/workflows/release.yml"
   workflow_dispatch:
 

@@ -82,6 +82,7 @@ STYLE:
 - You may mark at most one or two key phrases per section as bold with **double asterisks**.
 - Keep links written as [label](url) exactly as they appear in the profile.{rules_txt}"""
 
+    feedback_block = f"FIX THESE PROBLEMS FROM YOUR PREVIOUS ANSWER:\n{feedback}" if feedback else ""
     user = f"""Tailor the CV for this job.
 
 STRICT LENGTH BUDGET (the CV must fit on ONE page):
@@ -113,7 +114,7 @@ JSON format (entries are referenced by their profile "id"; order = order on the 
   "interests": ["...", "..."]
 }}
 Use empty lists for sections you leave out.
-{('FIX THESE PROBLEMS FROM YOUR PREVIOUS ANSWER:\n' + feedback) if feedback else ''}
+{feedback_block}
 
 JOB ADVERT (parsed):
 {json.dumps(ad, ensure_ascii=False, indent=1)}
@@ -171,6 +172,7 @@ STYLE:
     angles_txt = "\n".join(f"- {k}: {v}" for k, v in (angles or {}).items() if v) or "- (none)"
     voice_txt = f"\nVOICE DNA: {voice_notes}" if voice_notes else ""
     banned_txt = f"\nBANNED CLICHÉS: {', '.join(banned_phrases)}" if banned_phrases else ""
+    feedback_block = f"FIX THESE PROBLEMS FROM YOUR PREVIOUS ANSWER:\n{feedback}" if feedback else ""
     user = f"""Write the cover letter.
 
 STRUCTURE AND STRICT LENGTH BUDGET (the letter must fit on ONE A4 page):
@@ -199,7 +201,7 @@ JSON format:
   "closing": "...",
   "enclosures": "..."
 }}
-{('FIX THESE PROBLEMS FROM YOUR PREVIOUS ANSWER:\n' + feedback) if feedback else ''}
+{feedback_block}
 
 CANDIDATE'S EXTRA NOTES (use if relevant; these are facts too):
 {extras_txt}

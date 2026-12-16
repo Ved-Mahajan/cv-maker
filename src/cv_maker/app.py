@@ -8,6 +8,10 @@ import sys
 
 def selftest(out: str) -> int:
     """Render the bundled sample profile to a PDF and verify headless QML startup."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     from . import profile_store
     from .fit import Workbench
     from .render import Renderer, default_cv_content, placeholder_letter

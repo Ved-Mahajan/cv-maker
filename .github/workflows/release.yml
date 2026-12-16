@@ -51,7 +51,13 @@ jobs:
       - name: Build AppImage
         run: PYTHON=python3.11 ./packaging/build_appimage.sh
       - name: Verify AppImage selftest (Typst + QML)
-        run: QT_QPA_PLATFORM=offscreen ./CV_Maker-*.AppImage --appimage-extract-and-run --selftest /tmp/selftest_appimage.pdf
+        run: |
+          if ! QT_QPA_PLATFORM=offscreen ./CV_Maker-*.AppImage --appimage-extract-and-run --selftest /tmp/selftest_appimage.pdf > /tmp/selftest_appimage.log 2>&1; then
+            cat /tmp/selftest_appimage.log
+            echo "::error::$(tail -n 20 /tmp/selftest_appimage.log | tr '\n' ' ')"
+            exit 1
+          fi
+          cat /tmp/selftest_appimage.log
       - uses: actions/upload-artifact@v7
         with:
           name: dist-linux-appimage
@@ -86,7 +92,12 @@ jobs:
       - name: Install .deb and verify /usr/bin/cv-maker selftest
         run: |
           apt-get install -y ./cv-maker_*_amd64.deb
-          QT_QPA_PLATFORM=offscreen /usr/bin/cv-maker --selftest /tmp/selftest_deb.pdf
+          if ! QT_QPA_PLATFORM=offscreen /usr/bin/cv-maker --selftest /tmp/selftest_deb.pdf > /tmp/selftest_deb.log 2>&1; then
+            cat /tmp/selftest_deb.log
+            echo "::error::$(tail -n 20 /tmp/selftest_deb.log | tr '\n' ' ')"
+            exit 1
+          fi
+          cat /tmp/selftest_deb.log
       - uses: actions/upload-artifact@v7
         with:
           name: dist-ubuntu-deb

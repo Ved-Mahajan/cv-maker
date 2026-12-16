@@ -37,8 +37,19 @@ datas += collect_data_files("certifi")
 
 binaries = collect_dynamic_libs("typst")
 
+def _local_submodules(pkg_dir: Path) -> list[str]:
+    mods = []
+    for py in sorted(pkg_dir.rglob("*.py")):
+        parts = list(py.relative_to(pkg_dir.parent).with_suffix("").parts)
+        if parts[-1] == "__init__":
+            parts.pop()
+        if parts:
+            mods.append(".".join(parts))
+    return mods
+
+
 hiddenimports = (
-    collect_submodules("cv_maker")
+    sorted(set(collect_submodules("cv_maker") + _local_submodules(PKG)))
     + collect_submodules("keyring.backends")
     + [
         "anthropic",

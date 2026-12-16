@@ -15,7 +15,7 @@ from ..fit import Workbench, problem_text, trim_cv, trim_letter
 from ..i18n import plain
 from ..models import CvContent, LetterContent, ParsedAd, Profile
 from ..render import FitReport, Renderer
-from . import prompts
+import cv_maker.llm.prompts as prompts
 from .client import Cancelled, LLMClient, LLMError
 
 ProgressFn = Callable[[str], None]

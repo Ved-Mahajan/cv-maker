@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from .llm import prompts
+import cv_maker.llm.prompts as prompts
 from .llm.client import LLMClient, LLMError
 from .models import Profile, new_id
 
